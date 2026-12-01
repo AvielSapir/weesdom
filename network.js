@@ -942,7 +942,7 @@ function setupAmbientLighting() {
         }
 
         void main() {
-          vec3 base = vec3(7.0, 13.0, 17.0) / 255.0;
+          vec3 base = vec3(12.0, 12.0, 12.0) / 255.0;
           float minDim = max(1.0, min(u_resolution.x, u_resolution.y));
 
           float total = 0.0;
@@ -1058,7 +1058,7 @@ function setupAmbientLighting() {
     }
 
     if (ctx2d) {
-      ctx2d.fillStyle = '#070d11';
+      ctx2d.fillStyle = '#0c0c0c';
       ctx2d.fillRect(0, 0, vw, vh);
 
       const minDim = Math.min(vw, vh);

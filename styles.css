@@ -5,7 +5,7 @@
   --color-teal-deep: #379691;
   --color-coral: #e2533f;
 
-  --bg-base: #070d11;
+  --bg-base: #0c0c0c;
 
   --text-primary: #f2f6f8;
   --text-secondary: #a8bcc4;
@@ -88,7 +88,7 @@ body {
   letter-spacing: 0.045em;
   white-space: nowrap;
   user-select: none;
-  text-shadow: 0 2px 10px rgba(7, 13, 17, 0.9);
+  text-shadow: 0 2px 10px rgba(12, 12, 12, 0.9);
   opacity: 0;
   filter: blur(2.5px);
   transform: translate(-50%, calc(-100% - 8px));
