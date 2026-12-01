@@ -948,39 +948,57 @@ function setupAmbientLighting() {
           float total = 0.0;
           total += lightPool(
             gl_FragCoord.xy,
-            vec2(0.22 + 0.08 * sin(u_time * 0.13), 0.78 + 0.06 * cos(u_time * 0.10)) * u_resolution,
-            minDim * 0.49,
-            0.024
+            vec2(
+              0.30 + 0.20 * sin(u_time * 0.24) + 0.06 * cos(u_time * 0.41),
+              0.72 + 0.16 * cos(u_time * 0.19) + 0.05 * sin(u_time * 0.33)
+            ) * u_resolution,
+            minDim * 0.50,
+            0.042 * (0.88 + 0.12 * sin(u_time * 0.27))
           );
           total += lightPool(
             gl_FragCoord.xy,
-            vec2(0.79 + 0.07 * cos(u_time * 0.11), 0.74 + 0.08 * sin(u_time * 0.09)) * u_resolution,
+            vec2(
+              0.72 + 0.19 * cos(u_time * 0.21 + 0.9) + 0.05 * sin(u_time * 0.37),
+              0.68 + 0.18 * sin(u_time * 0.18 + 0.5)
+            ) * u_resolution,
+            minDim * 0.42,
+            0.036 * (0.88 + 0.12 * cos(u_time * 0.23))
+          );
+          total += lightPool(
+            gl_FragCoord.xy,
+            vec2(
+              0.28 + 0.18 * cos(u_time * 0.18 + 1.7),
+              0.28 + 0.17 * sin(u_time * 0.25 + 0.4) + 0.05 * cos(u_time * 0.39)
+            ) * u_resolution,
+            minDim * 0.40,
+            0.035 * (0.88 + 0.12 * sin(u_time * 0.21 + 1.1))
+          );
+          total += lightPool(
+            gl_FragCoord.xy,
+            vec2(
+              0.70 + 0.21 * sin(u_time * 0.20 + 2.3),
+              0.26 + 0.16 * cos(u_time * 0.24 + 1.2)
+            ) * u_resolution,
+            minDim * 0.55,
+            0.040 * (0.88 + 0.12 * cos(u_time * 0.19 + 0.7))
+          );
+          total += lightPool(
+            gl_FragCoord.xy,
+            vec2(
+              0.20 + 0.16 * sin(u_time * 0.17 + 1.4),
+              0.50 + 0.22 * cos(u_time * 0.15 + 0.6)
+            ) * u_resolution,
+            minDim * 0.45,
+            0.032 * (0.88 + 0.12 * sin(u_time * 0.25 + 2.0))
+          );
+          total += lightPool(
+            gl_FragCoord.xy,
+            vec2(
+              0.80 + 0.16 * cos(u_time * 0.16 + 2.1),
+              0.48 + 0.22 * sin(u_time * 0.14 + 1.0)
+            ) * u_resolution,
             minDim * 0.41,
-            0.020
-          );
-          total += lightPool(
-            gl_FragCoord.xy,
-            vec2(0.20 + 0.07 * cos(u_time * 0.09), 0.24 + 0.07 * sin(u_time * 0.12)) * u_resolution,
-            minDim * 0.38,
-            0.019
-          );
-          total += lightPool(
-            gl_FragCoord.xy,
-            vec2(0.78 + 0.08 * sin(u_time * 0.10), 0.22 + 0.06 * cos(u_time * 0.13)) * u_resolution,
-            minDim * 0.54,
-            0.023
-          );
-          total += lightPool(
-            gl_FragCoord.xy,
-            vec2(0.12 + 0.06 * sin(u_time * 0.08 + 1.4), 0.52 + 0.09 * cos(u_time * 0.07)) * u_resolution,
-            minDim * 0.44,
-            0.016
-          );
-          total += lightPool(
-            gl_FragCoord.xy,
-            vec2(0.88 + 0.06 * cos(u_time * 0.08 + 2.1), 0.48 + 0.09 * sin(u_time * 0.07)) * u_resolution,
-            minDim * 0.39,
-            0.016
+            0.032 * (0.88 + 0.12 * cos(u_time * 0.22 + 1.5))
           );
 
           float dm = length(gl_FragCoord.xy - u_mouse) / max(1.0, u_mouseRadius);
@@ -1075,16 +1093,16 @@ function setupAmbientLighting() {
       };
 
       drawPool(
-        vw * (0.22 + 0.08 * Math.sin(elapsed * 0.13)),
-        vh * (0.22 - 0.06 * Math.cos(elapsed * 0.10)),
-        minDim * 0.49,
-        0.024
+        vw * (0.30 + 0.20 * Math.sin(elapsed * 0.24)),
+        vh * (0.28 - 0.16 * Math.cos(elapsed * 0.19)),
+        minDim * 0.50,
+        0.042
       );
       drawPool(
-        vw * (0.78 + 0.08 * Math.sin(elapsed * 0.10)),
-        vh * (0.78 - 0.06 * Math.cos(elapsed * 0.13)),
-        minDim * 0.54,
-        0.023
+        vw * (0.70 + 0.21 * Math.sin(elapsed * 0.20 + 2.3)),
+        vh * (0.74 - 0.16 * Math.cos(elapsed * 0.24 + 1.2)),
+        minDim * 0.55,
+        0.040
       );
       if (pointer.alpha > 0.005) {
         drawPool(pointer.curX, pointer.curY, 195, 0.032 * pointer.alpha);
