@@ -926,6 +926,8 @@ function setupAmbientLighting() {
         uniform vec2 u_mouse;
         uniform float u_mouseAlpha;
         uniform float u_mouseRadius;
+        uniform sampler2D u_mapTex;
+        uniform float u_mapReady;
 
         float ign(vec2 p) {
           return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
@@ -934,6 +936,40 @@ function setupAmbientLighting() {
         float lightPool(vec2 frag, vec2 center, float radius, float peak) {
           float d = length(frag - center) / radius;
           return exp(-d * d * 2.8) * peak;
+        }
+
+        vec3 sampleWorldMap(vec2 frag) {
+          if (u_mapReady <= 0.001) return vec3(0.0);
+
+          vec2 uv = frag / u_resolution;
+          uv.y = 1.0 - uv.y;
+
+          float screenAspect = u_resolution.x / max(1.0, u_resolution.y);
+          float mapAspect = 2.0;
+          vec2 centered = uv - 0.5;
+
+          if (screenAspect < mapAspect) {
+            centered.x *= screenAspect / mapAspect;
+          } else {
+            centered.y *= mapAspect / screenAspect;
+          }
+
+          centered /= 0.90;
+          vec2 mapUv = centered + 0.5;
+
+          if (mapUv.x < 0.0 || mapUv.x > 1.0 || mapUv.y < 0.0 || mapUv.y > 1.0) {
+            return vec3(0.0);
+          }
+
+          vec3 m = texture2D(u_mapTex, mapUv).rgb;
+          float hTL = texture2D(u_mapTex, mapUv + vec2(-1.6 / 2048.0, -1.6 / 1024.0)).g;
+          float hBR = texture2D(u_mapTex, mapUv + vec2(1.6 / 2048.0, 1.6 / 1024.0)).g;
+
+          float slope = hTL - hBR;
+          float bevelLight = clamp(slope * 2.2, 0.0, 1.0) * (1.0 - m.r * 0.35);
+          float innerShadow = m.r * (1.0 - m.b) + clamp(-slope * 2.0, 0.0, 1.0) * m.r;
+
+          return vec3(m.r, bevelLight, clamp(innerShadow, 0.0, 1.0)) * u_mapReady;
         }
 
         void main() {
@@ -999,8 +1035,19 @@ function setupAmbientLighting() {
           float dm = length(gl_FragCoord.xy - u_mouse) / max(1.0, u_mouseRadius);
           total += exp(-dm * dm * 2.4) * u_mouseAlpha * 0.078;
 
+          vec3 mapData = sampleWorldMap(gl_FragCoord.xy);
+          float cutoutMask = mapData.x;
+          float bevelLight = mapData.y;
+          float cutoutShadow = mapData.z;
+
+          float lit = clamp(total * 1.15, 0.0, 0.26);
+          float wallLight = lit * (1.0 - cutoutMask * 0.44);
+          float rimHighlight = lit * bevelLight * 1.55;
+          float recessedShadow = lit * cutoutShadow * 0.85;
+          float surface = max(0.0, wallLight + rimHighlight - recessedShadow);
+
           float dither = (ign(gl_FragCoord.xy) + ign(gl_FragCoord.xy + vec2(17.0, 31.0)) - 1.0) * (1.35 / 255.0);
-          vec3 color = base + vec3(total) + vec3(dither);
+          vec3 color = base + vec3(surface) + vec3(dither);
           gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
         }
       `;
@@ -1025,6 +1072,8 @@ function setupAmbientLighting() {
           mouse: gl.getUniformLocation(program, 'u_mouse'),
           mouseAlpha: gl.getUniformLocation(program, 'u_mouseAlpha'),
           mouseRadius: gl.getUniformLocation(program, 'u_mouseRadius'),
+          mapTex: gl.getUniformLocation(program, 'u_mapTex'),
+          mapReady: gl.getUniformLocation(program, 'u_mapReady'),
         };
       } else {
         gl = null;
@@ -1034,6 +1083,43 @@ function setupAmbientLighting() {
     if (!gl) {
       ctx2d = ambientCanvas.getContext('2d');
     }
+  }
+
+  let mapTexture = null;
+  let mapReady = 0;
+
+  if (gl && program && uniforms) {
+    mapTexture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, mapTexture);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RGB,
+      1,
+      1,
+      0,
+      gl.RGB,
+      gl.UNSIGNED_BYTE,
+      new Uint8Array([0, 0, 0])
+    );
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+    const mapImg = new Image();
+    mapImg.onload = () => {
+      if (!gl || !mapTexture) return;
+      try {
+        gl.bindTexture(gl.TEXTURE_2D, mapTexture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, mapImg);
+        mapReady = 1;
+        drawAmbient();
+      } catch {
+        mapReady = 0;
+      }
+    };
+    mapImg.src = 'assets/world-map.webp';
   }
 
   const resize = () => {
@@ -1066,6 +1152,12 @@ function setupAmbientLighting() {
       gl.uniform2f(uniforms.mouse, pointer.curX * dpr, (vh - pointer.curY) * dpr);
       gl.uniform1f(uniforms.mouseAlpha, pointer.alpha);
       gl.uniform1f(uniforms.mouseRadius, 195.0 * dpr);
+      if (mapTexture) {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, mapTexture);
+        gl.uniform1i(uniforms.mapTex, 0);
+      }
+      gl.uniform1f(uniforms.mapReady, mapReady);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
       return;
     }
