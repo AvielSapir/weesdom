@@ -5,12 +5,12 @@ const EXPERT_HOVER_LEAVE_RADIUS = 34;
 const MAP_SCALE = 1.04;
 
 const EXPERT_ANCHORS = [
-  { topic: 'Arms & Procurement Intel', lon: -77.0, lat: 39.0 },
-  { topic: 'Cyber Threat Intel', lon: -118.0, lat: 36.0 },
-  { topic: 'Conflict Intelligence', lon: 12.0, lat: 51.0 },
-  { topic: 'National Security', lon: 36.0, lat: 31.5 },
-  { topic: 'Battlefield Intelligence', lon: -52.0, lat: -14.0 },
-  { topic: 'Geopolitical Flashpoints', lon: 136.0, lat: 36.0 },
+  { topic: 'National Security', lon: -95.0, lat: 40.0 },        // North America
+  { topic: 'Geopolitical Flashpoints', lon: 24.0, lat: -22.0 }, // Africa (Southern/Central, clear of center text)
+  { topic: 'Battlefield Intelligence', lon: 30.0, lat: 50.0 }, // Eastern Europe
+  { topic: 'Conflict Intelligence', lon: 36.0, lat: 32.0 },    // Middle East
+  { topic: 'Cyber Threat Intel', lon: 122.0, lat: 34.0 },      // East Asia
+  { topic: 'Arms & Procurement Intel', lon: 51.0, lat: 25.0 }, // Gulf Region
 ];
 
 const COLORS = {
@@ -168,11 +168,12 @@ function projectMapToScreen(lon, lat) {
   const vh = state.height || window.innerHeight;
   const screenAspect = vw / Math.max(1, vh);
   const mapAspect = 2.0;
+  const scale = screenAspect < 1.0 ? 0.72 : MAP_SCALE;
 
-  let cx = (u - 0.5) * MAP_SCALE;
-  let cy = (v - 0.5) * MAP_SCALE;
+  let cx = (u - 0.5) * scale;
+  let cy = (v - 0.5) * scale;
   if (screenAspect < mapAspect) {
-    cx /= screenAspect / mapAspect;
+    cx /= Math.max(0.38, screenAspect / mapAspect);
   } else {
     cy /= mapAspect / screenAspect;
   }
@@ -190,18 +191,19 @@ function isOnWorldMap(x, y) {
   const vh = state.height || window.innerHeight;
   const screenAspect = vw / Math.max(1, vh);
   const mapAspect = 2.0;
+  const scale = screenAspect < 1.0 ? 0.72 : MAP_SCALE;
 
   let cx = x / vw - 0.5;
   let cy = y / vh - 0.5;
 
   if (screenAspect < mapAspect) {
-    cx *= screenAspect / mapAspect;
+    cx *= Math.max(0.38, screenAspect / mapAspect);
   } else {
     cy *= mapAspect / screenAspect;
   }
 
-  const u = cx / MAP_SCALE + 0.5;
-  const v = cy / MAP_SCALE + 0.5;
+  const u = cx / scale + 0.5;
+  const v = cy / scale + 0.5;
 
   if (u < 0 || u > 1 || v < 0 || v > 1) return false;
 
@@ -225,13 +227,13 @@ function getTargetSeekerCount() {
 function getConnectionBounds() {
   if (state.width >= 640) {
     return {
-      minDist: 85,
-      maxDist: clamp(Math.min(state.width, state.height) * 0.28, 165, 255),
+      minDist: 75,
+      maxDist: clamp(Math.min(state.width, state.height) * 0.44, 240, 420),
     };
   }
   return {
-    minDist: 58,
-    maxDist: clamp(Math.min(state.width, state.height) * 0.42, 125, 180),
+    minDist: 48,
+    maxDist: clamp(Math.min(state.width, state.height) * 0.58, 160, 260),
   };
 }
 
@@ -389,15 +391,36 @@ function chooseExpertForSeeker(sx, sy) {
   return candidates[Math.floor(Math.random() * candidates.length)].expert;
 }
 
+function sampleClientRegionPoint() {
+  // Clients (turquoise) appear randomly in North America or Western Europe
+  const inNorthAmerica = Math.random() < 0.55;
+  const lon = inNorthAmerica ? randomRange(-126, -66) : randomRange(-9, 15);
+  const lat = inNorthAmerica ? randomRange(26, 56) : randomRange(38, 57);
+  return projectMapToScreen(lon, lat);
+}
+
 function createSeeker(initialProgress = null) {
-  const edgeMargin = state.width < 640 ? 22 : 30;
-  const minSeekerSpacing = state.width < 640 ? 64 : 96;
+  const edgeMargin = state.width < 640 ? 18 : 28;
+  const minSeekerSpacing = state.width < 640 ? 48 : 80;
   const activeSeekers = state.seekers.filter((s) => s.phase !== 'waiting');
 
   for (let attempt = 0; attempt < 65; attempt += 1) {
-    const pt = findValidOuterPoint(edgeMargin, 16, activeSeekers, minSeekerSpacing);
-    if (!pt) return null;
+    const pt = sampleClientRegionPoint();
+    if (
+      pt.x < edgeMargin ||
+      pt.x > state.width - edgeMargin ||
+      pt.y < edgeMargin ||
+      pt.y > state.height - edgeMargin
+    ) {
+      continue;
+    }
+    if (isInsideExclusion(pt.x, pt.y, 16)) continue;
     if (!isOnWorldMap(pt.x, pt.y)) continue;
+
+    const tooClose = activeSeekers.some(
+      (s) => distance(pt.x, pt.y, s.x, s.y) < minSeekerSpacing
+    );
+    if (tooClose) continue;
 
     const expert = chooseExpertForSeeker(pt.x, pt.y);
     if (!expert) continue;
@@ -701,25 +724,26 @@ function renderFrame() {
 
     const effectiveLineAlpha = lineAlpha * expert.opacity;
     if (lineProgress > 0.01 && effectiveLineAlpha > 0.01) {
-      const endX = seeker.x + (expert.x - seeker.x) * lineProgress;
-      const endY = seeker.y + (expert.y - seeker.y) * lineProgress;
+      // Line and pulse travel FROM the red expert dot TO the turquoise client dot
+      const endX = expert.x + (seeker.x - expert.x) * lineProgress;
+      const endY = expert.y + (seeker.y - expert.y) * lineProgress;
 
-      const grad = ctx.createLinearGradient(seeker.x, seeker.y, expert.x, expert.y);
-      grad.addColorStop(0, `rgba(${COLORS.turquoiseRgb}, ${(0.22 * effectiveLineAlpha).toFixed(3)})`);
-      grad.addColorStop(0.65, `rgba(${COLORS.turquoiseRgb}, ${(0.13 * effectiveLineAlpha).toFixed(3)})`);
-      grad.addColorStop(1, `rgba(${COLORS.coralRgb}, ${(0.28 * effectiveLineAlpha).toFixed(3)})`);
+      const grad = ctx.createLinearGradient(expert.x, expert.y, seeker.x, seeker.y);
+      grad.addColorStop(0, `rgba(${COLORS.coralRgb}, ${(0.28 * effectiveLineAlpha).toFixed(3)})`);
+      grad.addColorStop(0.35, `rgba(${COLORS.turquoiseRgb}, ${(0.13 * effectiveLineAlpha).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${COLORS.turquoiseRgb}, ${(0.22 * effectiveLineAlpha).toFixed(3)})`);
 
       ctx.beginPath();
-      ctx.moveTo(seeker.x, seeker.y);
+      ctx.moveTo(expert.x, expert.y);
       ctx.lineTo(endX, endY);
       ctx.strokeStyle = grad;
       ctx.lineWidth = 0.85;
       ctx.stroke();
 
-      // Delicate consultation pulse traveling from turquoise seeker toward red expert
+      // Delicate consultation pulse traveling from red expert toward turquoise seeker
       if (pulseT >= 0 && pulseT <= 1) {
-        const px = seeker.x + (expert.x - seeker.x) * pulseT;
-        const py = seeker.y + (expert.y - seeker.y) * pulseT;
+        const px = expert.x + (seeker.x - expert.x) * pulseT;
+        const py = expert.y + (seeker.y - expert.y) * pulseT;
         const pulseFade = Math.sin(pulseT * Math.PI);
 
         const pGrad = ctx.createRadialGradient(px, py, 0, px, py, 3.6);
@@ -948,15 +972,16 @@ function setupAmbientLighting() {
 
           float screenAspect = u_resolution.x / max(1.0, u_resolution.y);
           float mapAspect = 2.0;
+          float scale = screenAspect < 1.0 ? 0.72 : 1.04;
           vec2 centered = uv - 0.5;
 
           if (screenAspect < mapAspect) {
-            centered.x *= screenAspect / mapAspect;
+            centered.x *= max(0.38, screenAspect / mapAspect);
           } else {
             centered.y *= mapAspect / screenAspect;
           }
 
-          centered /= 1.04;
+          centered /= scale;
           vec2 mapUv = centered + 0.5;
 
           if (mapUv.x < 0.0 || mapUv.x > 1.0 || mapUv.y < 0.0 || mapUv.y > 1.0) {
@@ -976,7 +1001,7 @@ function setupAmbientLighting() {
 
         void main() {
           vec3 base = vec3(12.0, 12.0, 12.0) / 255.0;
-          float minDim = max(1.0, min(u_resolution.x, u_resolution.y));
+          float minDim = max(1.0, mix(min(u_resolution.x, u_resolution.y), max(u_resolution.x, u_resolution.y), 0.35));
 
           float total = 0.0;
           total += lightPool(
