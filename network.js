@@ -5,12 +5,12 @@ const EXPERT_HOVER_LEAVE_RADIUS = 34;
 const MAP_SCALE = 1.04;
 
 const EXPERT_ANCHORS = [
-  { topic: 'National Security', lon: -95.0, lat: 40.0 },        // North America
-  { topic: 'Geopolitical Flashpoints', lon: 24.0, lat: -22.0 }, // Africa (Southern/Central, clear of center text)
-  { topic: 'Battlefield Intelligence', lon: 30.0, lat: 50.0 }, // Eastern Europe
-  { topic: 'Conflict Intelligence', lon: 36.0, lat: 32.0 },    // Middle East
-  { topic: 'Cyber Threat Intel', lon: 116.0, lat: 36.0 },      // East Asia (mainland)
-  { topic: 'Arms & Procurement Intel', lon: 51.0, lat: 25.0 }, // Gulf Region
+  { topic: 'National Security', lon: -95.0, lat: 40.0, mobileLon: -80.0, mobileLat: 38.0 },
+  { topic: 'Geopolitical Flashpoints', lon: 24.0, lat: -22.0, mobileLon: 25.0, mobileLat: -31.0 },
+  { topic: 'Battlefield Intelligence', lon: 30.0, lat: 50.0, mobileLon: 65.0, mobileLat: 64.0 },
+  { topic: 'Conflict Intelligence', lon: 36.0, lat: 32.0, mobileLon: -42.0, mobileLat: 72.0 },
+  { topic: 'Cyber Threat Intel', lon: 116.0, lat: 36.0, mobileLon: -95.0, mobileLat: 62.0 },
+  { topic: 'Arms & Procurement Intel', lon: 51.0, lat: 25.0, mobileLon: -65.0, mobileLat: -36.0 },
 ];
 
 const COLORS = {
@@ -127,10 +127,10 @@ function updateExclusionZone() {
   // Tightly frame the centered logo, brand title, tagline, and email so turquoise
   // seekers never enter under them while keeping Israel and Europe outside the zone.
   const rx = isCompact
-    ? Math.min(vw * 0.38, 148)
+    ? Math.min(vw * 0.4, 156)
     : clamp(vw * 0.135, 185, 205);
   const ry = isCompact
-    ? Math.min(vh * 0.2, 165)
+    ? Math.min(vh * 0.21, 172)
     : clamp(vh * 0.21, 175, 196);
 
   state.exclusion = {
@@ -279,17 +279,27 @@ function createExpertLabelEl(topic) {
   return el;
 }
 
+function getAnchorCoords(anchor) {
+  const isMobile = (state.width || window.innerWidth) < 640;
+  return {
+    lon: isMobile && anchor.mobileLon !== undefined ? anchor.mobileLon : anchor.lon,
+    lat: isMobile && anchor.mobileLat !== undefined ? anchor.mobileLat : anchor.lat,
+  };
+}
+
 function createExpert(index, _totalSectors, startVisible = false) {
   const anchor = EXPERT_ANCHORS[index % EXPERT_ANCHORS.length];
-  const pos = projectMapToScreen(anchor.lon, anchor.lat);
+  const coords = getAnchorCoords(anchor);
+  const pos = projectMapToScreen(coords.lon, coords.lat);
   const w = state.width;
 
   const expert = {
     id: state.nextExpertId++,
+    anchorIndex: index % EXPERT_ANCHORS.length,
     x: pos.x,
     y: pos.y,
-    lon: anchor.lon,
-    lat: anchor.lat,
+    lon: coords.lon,
+    lat: coords.lat,
     radius: w < 640 ? randomRange(3.0, 3.7) : randomRange(3.3, 4.1),
     haloPhase: randomRange(0, Math.PI * 2),
     opacity: startVisible ? 1 : 0,
@@ -568,7 +578,11 @@ function resizeCanvas(allowSeed = state.introComplete) {
 function reconcileEntitiesAfterResize() {
   for (let i = 0; i < state.experts.length; i += 1) {
     const expert = state.experts[i];
-    const pos = projectMapToScreen(expert.lon, expert.lat);
+    const anchor = EXPERT_ANCHORS[expert.anchorIndex ?? (i % EXPERT_ANCHORS.length)];
+    const coords = getAnchorCoords(anchor);
+    const pos = projectMapToScreen(coords.lon, coords.lat);
+    expert.lon = coords.lon;
+    expert.lat = coords.lat;
     expert.x = pos.x;
     expert.y = pos.y;
   }
