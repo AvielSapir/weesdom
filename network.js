@@ -127,10 +127,10 @@ function updateExclusionZone() {
   // Tightly frame the centered logo, brand title, tagline, and email so turquoise
   // seekers never enter under them while keeping Israel and Europe outside the zone.
   const rx = isCompact
-    ? Math.min(vw * 0.47, 190)
+    ? Math.min(vw * 0.38, 148)
     : clamp(vw * 0.135, 185, 205);
   const ry = isCompact
-    ? Math.min(vh * 0.25, 195)
+    ? Math.min(vh * 0.2, 165)
     : clamp(vh * 0.21, 175, 196);
 
   state.exclusion = {
@@ -168,12 +168,12 @@ function projectMapToScreen(lon, lat) {
   const vh = state.height || window.innerHeight;
   const screenAspect = vw / Math.max(1, vh);
   const mapAspect = 2.0;
-  const scale = screenAspect < 1.0 ? 0.72 : MAP_SCALE;
+  const scale = screenAspect < 1.0 ? 0.52 : MAP_SCALE;
 
   let cx = (u - 0.5) * scale;
   let cy = (v - 0.5) * scale;
   if (screenAspect < mapAspect) {
-    cx /= Math.max(0.38, screenAspect / mapAspect);
+    cx /= Math.max(0.3, screenAspect / mapAspect);
   } else {
     cy /= mapAspect / screenAspect;
   }
@@ -191,13 +191,13 @@ function isOnWorldMap(x, y) {
   const vh = state.height || window.innerHeight;
   const screenAspect = vw / Math.max(1, vh);
   const mapAspect = 2.0;
-  const scale = screenAspect < 1.0 ? 0.72 : MAP_SCALE;
+  const scale = screenAspect < 1.0 ? 0.52 : MAP_SCALE;
 
   let cx = x / vw - 0.5;
   let cy = y / vh - 0.5;
 
   if (screenAspect < mapAspect) {
-    cx *= Math.max(0.38, screenAspect / mapAspect);
+    cx *= Math.max(0.3, screenAspect / mapAspect);
   } else {
     cy *= mapAspect / screenAspect;
   }
@@ -1009,11 +1009,11 @@ function setupAmbientLighting() {
 
           float screenAspect = u_resolution.x / max(1.0, u_resolution.y);
           float mapAspect = 2.0;
-          float scale = screenAspect < 1.0 ? 0.72 : 1.04;
+          float scale = screenAspect < 1.0 ? 0.52 : 1.04;
           vec2 centered = uv - 0.5;
 
           if (screenAspect < mapAspect) {
-            centered.x *= max(0.38, screenAspect / mapAspect);
+            centered.x *= max(0.30, screenAspect / mapAspect);
           } else {
             centered.y *= mapAspect / screenAspect;
           }
@@ -1033,7 +1033,11 @@ function setupAmbientLighting() {
           float bevelLight = clamp(slope * 2.2, 0.0, 1.0) * (1.0 - m.r * 0.35);
           float innerShadow = m.r * (1.0 - m.b) + clamp(-slope * 2.0, 0.0, 1.0) * m.r;
 
-          float edgeFade = smoothstep(0.0, 0.14, mapUv.y) * smoothstep(1.0, 0.88, mapUv.y);
+          float edgeFade =
+            smoothstep(0.0, 0.22, mapUv.y) *
+            smoothstep(1.0, 0.85, mapUv.y) *
+            smoothstep(0.0, 0.08, mapUv.x) *
+            smoothstep(1.0, 0.92, mapUv.x);
           return vec3(m.r, bevelLight, clamp(innerShadow, 0.0, 1.0)) * u_mapReady * edgeFade;
         }
 
