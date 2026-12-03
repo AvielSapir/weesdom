@@ -329,7 +329,10 @@ function syncExpertLabel(expert) {
   const labelX = clamp(expert.x, 105, Math.max(105, state.width - 105));
   expert.labelEl.style.left = `${labelX.toFixed(1)}px`;
   expert.labelEl.style.top = `${expert.y.toFixed(1)}px`;
-  expert.labelEl.classList.toggle('is-below', expert.y < 58);
+  const placeBelow =
+    expert.y < 58 ||
+    (expert.y > state.exclusion.cy && expert.y < state.height - 64);
+  expert.labelEl.classList.toggle('is-below', placeBelow);
 
   const shouldShow =
     state.introComplete &&
@@ -1429,7 +1432,7 @@ function setupAmbientLighting() {
       state.touchTimerId = null;
       state.hoveredExpertId = null;
       syncAllExpertLabels();
-    }, 2500);
+    }, 1500);
   };
 
   window.addEventListener('pointerup', scheduleTouchHide, { passive: true });
