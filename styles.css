@@ -198,11 +198,13 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .bg-ambient,
   .bg-network {
     opacity: 0;
-    transition: opacity 1.6s ease-out;
+    transition: opacity 1.8s ease-out;
   }
 
+  .bg-ambient[data-ready="true"],
   .bg-network[data-ready="true"] {
     opacity: 1;
   }

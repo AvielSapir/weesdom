@@ -3,13 +3,13 @@ const INTRO_DELAY_MS = 4350;
 const EXPERT_HOVER_RADIUS = 28;
 const EXPERT_HOVER_LEAVE_RADIUS = 34;
 
-const EXPERT_TOPICS = [
-  'Arms & Procurement Intel',
-  'National Security',
-  'Cyber Threat Intel',
-  'Conflict Intelligence',
-  'Battlefield Intelligence',
-  'Geopolitical Flashpoints',
+const EXPERT_ANCHORS = [
+  { topic: 'Arms & Procurement Intel', lon: -77.0, lat: 39.0 },
+  { topic: 'Cyber Threat Intel', lon: -118.0, lat: 36.0 },
+  { topic: 'Conflict Intelligence', lon: 12.0, lat: 51.0 },
+  { topic: 'National Security', lon: 36.0, lat: 31.5 },
+  { topic: 'Battlefield Intelligence', lon: -52.0, lat: -14.0 },
+  { topic: 'Geopolitical Flashpoints', lon: 136.0, lat: 36.0 },
 ];
 
 const COLORS = {
@@ -18,6 +18,7 @@ const COLORS = {
   pulseRgb: '214, 246, 243',
 };
 
+const bgAmbient = document.querySelector('.bg-ambient');
 const bgContainer = document.getElementById('bg-network');
 const canvas = document.getElementById('network-canvas');
 const ctx = canvas ? canvas.getContext('2d') : null;
@@ -118,26 +119,68 @@ function updateExclusionZone() {
 
   const rect = heroCard.getBoundingClientRect();
   const isCompact = vw < 640;
-  const padX = isCompact ? 26 : clamp(vw * 0.055, 52, 88);
-  const padY = isCompact ? 28 : clamp(vh * 0.06, 44, 72);
 
-  // Clamp radii on narrow screens so top/bottom regions remain open for nodes
-  // while blocking top-to-bottom lines from crossing behind the center card.
-  const maxRx = isCompact ? vw * 0.49 : vw * 0.4;
-  const maxRy = isCompact ? vh * 0.3 : vh * 0.36;
+  // Tightly frame the centered logo, brand title, tagline, and email so turquoise
+  // seekers never enter under them while keeping Israel and Europe outside the zone.
+  const rx = isCompact
+    ? Math.min(vw * 0.47, 190)
+    : clamp(vw * 0.135, 185, 205);
+  const ry = isCompact
+    ? Math.min(vh * 0.25, 195)
+    : clamp(vh * 0.21, 175, 196);
 
   state.exclusion = {
     cx: rect.left + rect.width * 0.5,
     cy: rect.top + rect.height * 0.5,
-    rx: Math.min(rect.width * 0.5 + padX, maxRx),
-    ry: Math.min(rect.height * 0.5 + padY, maxRy),
+    rx,
+    ry,
+  };
+}
+
+function projectMapToScreen(lon, lat) {
+  const A0 = 0.8707;
+  const A1 = -0.131979;
+  const A2 = -0.013791;
+  const A3 = 0.003971;
+  const A4 = -0.001529;
+  const B0 = 1.007226;
+  const B1 = 0.015085;
+  const B2 = -0.044475;
+  const B3 = 0.028874;
+  const B4 = -0.005916;
+
+  const lam = (lon * Math.PI) / 180;
+  const phi = (clamp(lat, -58.0, 83.0) * Math.PI) / 180;
+  const phi2 = phi * phi;
+  const phi4 = phi2 * phi2;
+
+  const px = lam * (A0 + phi2 * (A1 + phi2 * (A2 + phi4 * (A3 + phi2 * A4))));
+  const py = phi * (B0 + phi2 * (B1 + phi4 * (B2 + phi2 * (B3 + phi2 * B4))));
+
+  const u = (px - -2.74) / (2.74 - -2.74);
+  const v = (1.36 - py) / (1.36 - -1.04);
+
+  const vw = state.width || window.innerWidth;
+  const vh = state.height || window.innerHeight;
+  const screenAspect = vw / Math.max(1, vh);
+  const mapAspect = 2.0;
+
+  let cx = (u - 0.5) * 0.9;
+  let cy = (v - 0.5) * 0.9;
+  if (screenAspect < mapAspect) {
+    cx /= screenAspect / mapAspect;
+  } else {
+    cy /= mapAspect / screenAspect;
+  }
+
+  return {
+    x: (cx + 0.5) * vw,
+    y: (cy + 0.5) * vh,
   };
 }
 
 function getTargetExpertCount() {
-  if (state.width >= 1024) return 6;
-  if (state.width >= 680) return 5;
-  return 4;
+  return EXPERT_ANCHORS.length;
 }
 
 function getTargetSeekerCount() {
@@ -193,13 +236,6 @@ function findValidOuterPoint(edgeMargin, exclusionPad, existingPoints = [], minS
   return bestFallback;
 }
 
-function pickUniqueExpertTopic() {
-  const used = new Set(state.experts.map((expert) => expert.topic));
-  const available = EXPERT_TOPICS.filter((topic) => !used.has(topic));
-  const pool = available.length > 0 ? available : EXPERT_TOPICS;
-  return pool[Math.floor(Math.random() * pool.length)];
-}
-
 function createExpertLabelEl(topic) {
   if (!expertLabelsLayer) return null;
   const el = document.createElement('span');
@@ -207,6 +243,31 @@ function createExpertLabelEl(topic) {
   el.textContent = topic;
   expertLabelsLayer.appendChild(el);
   return el;
+}
+
+function createExpert(index, _totalSectors, startVisible = false) {
+  const anchor = EXPERT_ANCHORS[index % EXPERT_ANCHORS.length];
+  const pos = projectMapToScreen(anchor.lon, anchor.lat);
+  const w = state.width;
+
+  const expert = {
+    id: state.nextExpertId++,
+    x: pos.x,
+    y: pos.y,
+    lon: anchor.lon,
+    lat: anchor.lat,
+    radius: w < 640 ? randomRange(3.0, 3.7) : randomRange(3.3, 4.1),
+    haloPhase: randomRange(0, Math.PI * 2),
+    opacity: startVisible ? 1 : 0,
+    state: startVisible ? 'active' : 'entering',
+    ripples: [],
+    topic: anchor.topic,
+    hoverLevel: 0,
+    labelEl: createExpertLabelEl(anchor.topic),
+  };
+
+  syncExpertLabel(expert);
+  return expert;
 }
 
 function removeExpertLabelEl(expert) {
@@ -269,41 +330,6 @@ function updateHoveredExpert(targetEl = null) {
 
   state.hoveredExpertId = bestId;
   syncAllExpertLabels();
-}
-
-function createExpert(_sectorIndex, _totalSectors, startVisible = false) {
-  const w = state.width;
-  const h = state.height;
-  const edgeMargin = w < 640 ? 36 : 56;
-  const minExpertSpacing = w < 640 ? 145 : 230;
-
-  const chosen = findValidOuterPoint(edgeMargin, 28, state.experts, minExpertSpacing);
-  if (!chosen) return null;
-
-  const angleDrift = randomRange(0, Math.PI * 2);
-  const speed = randomRange(2.0, 4.5); // px per second — very calm drift
-  const topic = pickUniqueExpertTopic();
-
-  const expert = {
-    id: state.nextExpertId++,
-    x: chosen.x,
-    y: chosen.y,
-    vx: Math.cos(angleDrift) * speed,
-    vy: Math.sin(angleDrift) * speed,
-    radius: w < 640 ? randomRange(3.0, 3.7) : randomRange(3.3, 4.1),
-    haloPhase: randomRange(0, Math.PI * 2),
-    opacity: startVisible ? 1 : 0,
-    state: startVisible ? 'active' : 'entering',
-    ripples: [],
-    idleTimer: 0,
-    relocateAfter: randomRange(26, 38),
-    topic,
-    hoverLevel: 0,
-    labelEl: createExpertLabelEl(topic),
-  };
-
-  syncExpertLabel(expert);
-  return expert;
 }
 
 function chooseExpertForSeeker(sx, sy) {
@@ -447,22 +473,11 @@ function resizeCanvas(allowSeed = state.introComplete) {
 }
 
 function reconcileEntitiesAfterResize() {
-  const edgeMargin = state.width < 640 ? 36 : 56;
-  const minExpertSpacing = state.width < 640 ? 145 : 260;
-
   for (let i = 0; i < state.experts.length; i += 1) {
     const expert = state.experts[i];
-    expert.x = clamp(expert.x, edgeMargin, Math.max(edgeMargin, state.width - edgeMargin));
-    expert.y = clamp(expert.y, edgeMargin, Math.max(edgeMargin, state.height - edgeMargin));
-
-    if (isInsideExclusion(expert.x, expert.y, 20)) {
-      const others = state.experts.filter((e) => e !== expert);
-      const replacement = findValidOuterPoint(edgeMargin, 28, others, minExpertSpacing * 0.8);
-      if (replacement) {
-        expert.x = replacement.x;
-        expert.y = replacement.y;
-      }
-    }
+    const pos = projectMapToScreen(expert.lon, expert.lat);
+    expert.x = pos.x;
+    expert.y = pos.y;
   }
 
   const targetExperts = getTargetExpertCount();
@@ -523,7 +538,7 @@ function updateSimulation(dt) {
   const { cx, cy, rx, ry } = state.exclusion;
   const { maxDist } = getConnectionBounds();
 
-  // Update rare red expert nodes
+  // Update fixed coral-red expert nodes on the map
   for (let i = 0; i < state.experts.length; i += 1) {
     const expert = state.experts[i];
     expert.haloPhase += dt * 0.95; // gentle breathing (~0.15 Hz)
@@ -531,45 +546,12 @@ function updateSimulation(dt) {
     if (expert.state === 'entering') {
       expert.opacity = Math.min(1, expert.opacity + dt * 0.55);
       if (expert.opacity >= 1) expert.state = 'active';
-    } else if (expert.state === 'exiting') {
-      expert.opacity = Math.max(0, expert.opacity - dt * 0.55);
-      if (expert.opacity <= 0) {
-        if (state.hoveredExpertId === expert.id) {
-          state.hoveredExpertId = null;
-        }
-        removeExpertLabelEl(expert);
-        expert.topic = null;
-        const fresh = createExpert(i, state.experts.length, false);
-        if (fresh) state.experts[i] = fresh;
-        continue;
-      }
     }
 
-    const isHovered = state.hoveredExpertId === expert.id && expert.state !== 'exiting';
+    const isHovered = state.hoveredExpertId === expert.id;
     expert.hoverLevel = isHovered
       ? Math.min(1, expert.hoverLevel + dt * 5.5)
       : Math.max(0, expert.hoverLevel - dt * 5.5);
-
-    // Pause drift gently while hovered so the expert dot stays steady under the pointer
-    const driftFactor = 1 - expert.hoverLevel;
-    const nextX = expert.x + expert.vx * dt * driftFactor;
-    const nextY = expert.y + expert.vy * dt * driftFactor;
-
-    if (nextX < edgeMargin || nextX > state.width - edgeMargin) {
-      expert.vx = -expert.vx;
-    } else if (nextY < edgeMargin || nextY > state.height - edgeMargin) {
-      expert.vy = -expert.vy;
-    } else if (isInsideExclusion(nextX, nextY, 26)) {
-      const awayX = expert.x - cx;
-      const awayY = expert.y - cy;
-      const mag = Math.hypot(awayX, awayY) || 1;
-      const speed = Math.hypot(expert.vx, expert.vy) || 3;
-      expert.vx = (awayX / mag) * speed;
-      expert.vy = (awayY / mag) * speed;
-    } else {
-      expert.x = nextX;
-      expert.y = nextY;
-    }
 
     syncExpertLabel(expert);
 
@@ -578,19 +560,6 @@ function updateSimulation(dt) {
       expert.ripples[r].progress += dt * 0.68;
       if (expert.ripples[r].progress >= 1) {
         expert.ripples.splice(r, 1);
-      }
-    }
-
-    // Check if any active seeker points to this expert
-    const hasActiveSeeker = state.seekers.some(
-      (s) => s.phase === 'alive' && s.expertId === expert.id
-    );
-    if (hasActiveSeeker) {
-      expert.idleTimer = 0;
-    } else if (expert.state === 'active') {
-      expert.idleTimer += dt;
-      if (expert.idleTimer >= expert.relocateAfter) {
-        expert.state = 'exiting';
       }
     }
   }
@@ -1233,7 +1202,7 @@ function setupAmbientLighting() {
   };
 
   const start = () => {
-    if (rafId === null && !state.reducedMotion && !state.tabHidden) {
+    if (rafId === null && state.introComplete && !state.reducedMotion && !state.tabHidden) {
       lastTs = 0;
       rafId = window.requestAnimationFrame(tickAmbient);
     }
@@ -1282,18 +1251,18 @@ function setupAmbientLighting() {
 
   resize();
   drawAmbient();
-  if (!state.reducedMotion && !state.tabHidden) {
+  if (state.introComplete && !state.reducedMotion && !state.tabHidden) {
     start();
   }
 
   return {
     resize,
     syncMotionState: () => {
-      if (state.reducedMotion || state.tabHidden) {
+      if (!state.introComplete || state.reducedMotion || state.tabHidden) {
         stop();
         pointer.active = false;
         pointer.alpha = 0;
-        if (!state.tabHidden) {
+        if (state.introComplete && !state.tabHidden) {
           drawAmbient();
         }
       } else {
@@ -1334,6 +1303,7 @@ function setupMotionPreferences() {
         state.introTimerId = null;
       }
       state.introComplete = true;
+      if (bgAmbient) bgAmbient.dataset.ready = 'true';
       if (bgContainer) bgContainer.dataset.ready = 'true';
       if (state.experts.length === 0) {
         seedWorld(false);
@@ -1398,6 +1368,7 @@ function init() {
 
   if (state.reducedMotion) {
     state.introComplete = true;
+    if (bgAmbient) bgAmbient.dataset.ready = 'true';
     if (bgContainer) bgContainer.dataset.ready = 'true';
     seedWorld(false);
     renderFrame();
@@ -1409,6 +1380,7 @@ function init() {
     state.introComplete = true;
     updateExclusionZone();
     seedWorld(true);
+    if (bgAmbient) bgAmbient.dataset.ready = 'true';
     if (bgContainer) bgContainer.dataset.ready = 'true';
     renderFrame();
     syncAnimationLoop();
