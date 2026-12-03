@@ -1419,7 +1419,7 @@ function setupAmbientLighting() {
       state.touchTimerId = null;
       state.hoveredExpertId = null;
       syncAllExpertLabels();
-    }, 1000);
+    }, 2500);
   };
 
   window.addEventListener('pointerup', scheduleTouchHide, { passive: true });
