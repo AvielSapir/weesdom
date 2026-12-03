@@ -45,6 +45,7 @@ const state = {
   nextExpertId: 1,
   hoveredExpertId: null,
   touchTimerId: null,
+  lastTouchTime: 0,
   pointerX: -9999,
   pointerY: -9999,
   pointerActive: false,
@@ -1341,7 +1342,11 @@ function setupAmbientLighting() {
   window.addEventListener(
     'pointermove',
     (event) => {
-      if (event.pointerType === 'touch') {
+      if (
+        event.pointerType === 'touch' ||
+        state.touchTimerId !== null ||
+        performance.now() - state.lastTouchTime < 800
+      ) {
         return;
       }
 
@@ -1382,6 +1387,7 @@ function setupAmbientLighting() {
       if (event.pointerType !== 'touch' || !state.introComplete || state.tabHidden) {
         return;
       }
+      state.lastTouchTime = performance.now();
       if (
         event.target &&
         typeof event.target.closest === 'function' &&
@@ -1411,7 +1417,11 @@ function setupAmbientLighting() {
   );
 
   const scheduleTouchHide = (event) => {
-    if (event.pointerType !== 'touch' || state.hoveredExpertId === null) {
+    if (event.pointerType !== 'touch') {
+      return;
+    }
+    state.lastTouchTime = performance.now();
+    if (state.hoveredExpertId === null) {
       return;
     }
     clearTouchTimer();
@@ -1425,7 +1435,16 @@ function setupAmbientLighting() {
   window.addEventListener('pointerup', scheduleTouchHide, { passive: true });
   window.addEventListener('pointercancel', scheduleTouchHide, { passive: true });
 
-  const hidePointer = () => {
+  const hidePointer = (event) => {
+    if (
+      event &&
+      event.type === 'pointerleave' &&
+      (event.pointerType === 'touch' ||
+        state.touchTimerId !== null ||
+        performance.now() - state.lastTouchTime < 800)
+    ) {
+      return;
+    }
     clearTouchTimer();
     pointer.active = false;
     state.pointerActive = false;
