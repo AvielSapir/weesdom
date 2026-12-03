@@ -4,18 +4,12 @@ const EXPERT_HOVER_RADIUS = 28;
 const EXPERT_HOVER_LEAVE_RADIUS = 34;
 
 const EXPERT_TOPICS = [
-  'Defense Industry',
-  'Corporate Security',
-  'Geopolitical Risk',
-  'Strategic Advisory',
-  'Defense Funds',
-  'Think Tanks',
-  'Global Media',
-  'Foreign Policy',
+  'Arms & Procurement Intel',
   'National Security',
-  'Cyber Defense',
-  'Intelligence',
-  'Crisis Management',
+  'Cyber Threat Intel',
+  'Conflict Intelligence',
+  'Battlefield Intelligence',
+  'Geopolitical Flashpoints',
 ];
 
 const COLORS = {
@@ -141,9 +135,9 @@ function updateExclusionZone() {
 }
 
 function getTargetExpertCount() {
-  if (state.width >= 1024) return 5;
-  if (state.width >= 680) return 4;
-  return 3;
+  if (state.width >= 1024) return 6;
+  if (state.width >= 680) return 5;
+  return 4;
 }
 
 function getTargetSeekerCount() {
@@ -224,7 +218,7 @@ function removeExpertLabelEl(expert) {
 
 function syncExpertLabel(expert) {
   if (!expert || !expert.labelEl) return;
-  const labelX = clamp(expert.x, 76, Math.max(76, state.width - 76));
+  const labelX = clamp(expert.x, 105, Math.max(105, state.width - 105));
   expert.labelEl.style.left = `${labelX.toFixed(1)}px`;
   expert.labelEl.style.top = `${expert.y.toFixed(1)}px`;
   expert.labelEl.classList.toggle('is-below', expert.y < 58);
@@ -281,7 +275,7 @@ function createExpert(_sectorIndex, _totalSectors, startVisible = false) {
   const w = state.width;
   const h = state.height;
   const edgeMargin = w < 640 ? 36 : 56;
-  const minExpertSpacing = w < 640 ? 145 : 260;
+  const minExpertSpacing = w < 640 ? 145 : 230;
 
   const chosen = findValidOuterPoint(edgeMargin, 28, state.experts, minExpertSpacing);
   if (!chosen) return null;
@@ -544,6 +538,7 @@ function updateSimulation(dt) {
           state.hoveredExpertId = null;
         }
         removeExpertLabelEl(expert);
+        expert.topic = null;
         const fresh = createExpert(i, state.experts.length, false);
         if (fresh) state.experts[i] = fresh;
         continue;
