@@ -1036,15 +1036,13 @@ function setupAmbientLighting() {
           total += exp(-dm * dm * 2.4) * u_mouseAlpha * 0.078;
 
           vec3 mapData = sampleWorldMap(gl_FragCoord.xy);
-          float cutoutMask = mapData.x;
+          float mapMask = mapData.x;
           float bevelLight = mapData.y;
-          float cutoutShadow = mapData.z;
 
-          float lit = clamp(total * 1.15, 0.0, 0.26);
-          float wallLight = lit * (1.0 - cutoutMask * 0.44);
-          float rimHighlight = lit * bevelLight * 1.55;
-          float recessedShadow = lit * cutoutShadow * 0.85;
-          float surface = max(0.0, wallLight + rimHighlight - recessedShadow);
+          float lit = clamp(total, 0.0, 0.22);
+          float mapFill = lit * mapMask * 0.26;
+          float mapEdge = lit * bevelLight * mapMask * 0.36;
+          float surface = mapFill + mapEdge;
 
           float dither = (ign(gl_FragCoord.xy) + ign(gl_FragCoord.xy + vec2(17.0, 31.0)) - 1.0) * (1.35 / 255.0);
           vec3 color = base + vec3(surface) + vec3(dither);
