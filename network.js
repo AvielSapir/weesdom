@@ -9,7 +9,7 @@ const EXPERT_ANCHORS = [
   { topic: 'Geopolitical Flashpoints', lon: 24.0, lat: -22.0 }, // Africa (Southern/Central, clear of center text)
   { topic: 'Battlefield Intelligence', lon: 30.0, lat: 50.0 }, // Eastern Europe
   { topic: 'Conflict Intelligence', lon: 36.0, lat: 32.0 },    // Middle East
-  { topic: 'Cyber Threat Intel', lon: 122.0, lat: 34.0 },      // East Asia
+  { topic: 'Cyber Threat Intel', lon: 116.0, lat: 36.0 },      // East Asia (mainland)
   { topic: 'Arms & Procurement Intel', lon: 51.0, lat: 25.0 }, // Gulf Region
 ];
 
@@ -391,21 +391,56 @@ function chooseExpertForSeeker(sx, sy) {
   return candidates[Math.floor(Math.random() * candidates.length)].expert;
 }
 
-function sampleClientRegionPoint() {
-  // Clients (turquoise) appear randomly in North America or Western Europe
-  const inNorthAmerica = Math.random() < 0.55;
-  const lon = inNorthAmerica ? randomRange(-126, -66) : randomRange(-9, 15);
-  const lat = inNorthAmerica ? randomRange(26, 56) : randomRange(38, 57);
-  return projectMapToScreen(lon, lat);
+function pickBalancedExpertForSpawn() {
+  const visible = state.experts.filter(
+    (e) =>
+      e.state !== 'exiting' &&
+      e.x >= 16 &&
+      e.x <= state.width - 16 &&
+      e.y >= 16 &&
+      e.y <= state.height - 16
+  );
+  const pool = visible.length > 0 ? visible : state.experts;
+  if (pool.length === 0) return null;
+
+  // Count active seekers per expert so all red dots receive a fair, balanced share
+  const counts = new Map();
+  for (let i = 0; i < pool.length; i += 1) {
+    counts.set(pool[i].id, 0);
+  }
+  for (let i = 0; i < state.seekers.length; i += 1) {
+    const s = state.seekers[i];
+    if (s.phase === 'alive' && counts.has(s.expertId)) {
+      counts.set(s.expertId, counts.get(s.expertId) + 1);
+    }
+  }
+
+  let minCount = Infinity;
+  for (const c of counts.values()) {
+    if (c < minCount) minCount = c;
+  }
+  const leastServed = pool.filter((e) => counts.get(e.id) <= minCount + 1);
+  return leastServed[Math.floor(Math.random() * leastServed.length)];
 }
 
 function createSeeker(initialProgress = null) {
   const edgeMargin = state.width < 640 ? 18 : 28;
   const minSeekerSpacing = state.width < 640 ? 48 : 80;
   const activeSeekers = state.seekers.filter((s) => s.phase !== 'waiting');
+  const { minDist, maxDist } = getConnectionBounds();
+  const { cx, cy, rx, ry } = state.exclusion;
+
+  const targetExpert = pickBalancedExpertForSpawn();
+  if (!targetExpert) return null;
 
   for (let attempt = 0; attempt < 65; attempt += 1) {
-    const pt = sampleClientRegionPoint();
+    const angle = randomRange(0, Math.PI * 2);
+    const r = randomRange(minDist, maxDist * 0.85);
+    const pt = {
+      x: targetExpert.x + Math.cos(angle) * r,
+      y: targetExpert.y + Math.sin(angle) * r,
+    };
+
     if (
       pt.x < edgeMargin ||
       pt.x > state.width - edgeMargin ||
@@ -416,14 +451,16 @@ function createSeeker(initialProgress = null) {
     }
     if (isInsideExclusion(pt.x, pt.y, 16)) continue;
     if (!isOnWorldMap(pt.x, pt.y)) continue;
+    if (segmentIntersectsEllipse(pt.x, pt.y, targetExpert.x, targetExpert.y, cx, cy, rx, ry)) {
+      continue;
+    }
 
     const tooClose = activeSeekers.some(
       (s) => distance(pt.x, pt.y, s.x, s.y) < minSeekerSpacing
     );
     if (tooClose) continue;
 
-    const expert = chooseExpertForSeeker(pt.x, pt.y);
-    if (!expert) continue;
+    const expert = targetExpert;
 
     const fadeInDur = randomRange(1.4, 2.0);
     const connectDur = randomRange(1.1, 1.6);
@@ -996,7 +1033,8 @@ function setupAmbientLighting() {
           float bevelLight = clamp(slope * 2.2, 0.0, 1.0) * (1.0 - m.r * 0.35);
           float innerShadow = m.r * (1.0 - m.b) + clamp(-slope * 2.0, 0.0, 1.0) * m.r;
 
-          return vec3(m.r, bevelLight, clamp(innerShadow, 0.0, 1.0)) * u_mapReady;
+          float edgeFade = smoothstep(0.0, 0.14, mapUv.y) * smoothstep(1.0, 0.88, mapUv.y);
+          return vec3(m.r, bevelLight, clamp(innerShadow, 0.0, 1.0)) * u_mapReady * edgeFade;
         }
 
         void main() {
@@ -1010,8 +1048,8 @@ function setupAmbientLighting() {
               0.30 + 0.22 * sin(u_time * 0.36) + 0.06 * cos(u_time * 0.58),
               0.72 + 0.17 * cos(u_time * 0.29) + 0.05 * sin(u_time * 0.48)
             ) * u_resolution,
-            minDim * 0.50,
-            0.175 * (0.88 + 0.12 * sin(u_time * 0.38))
+            minDim * 0.36,
+            0.115 * (0.88 + 0.12 * sin(u_time * 0.38))
           );
           total += lightPool(
             gl_FragCoord.xy,
@@ -1019,8 +1057,8 @@ function setupAmbientLighting() {
               0.72 + 0.20 * cos(u_time * 0.32 + 0.9) + 0.05 * sin(u_time * 0.52),
               0.68 + 0.19 * sin(u_time * 0.27 + 0.5)
             ) * u_resolution,
-            minDim * 0.42,
-            0.155 * (0.88 + 0.12 * cos(u_time * 0.34))
+            minDim * 0.31,
+            0.100 * (0.88 + 0.12 * cos(u_time * 0.34))
           );
           total += lightPool(
             gl_FragCoord.xy,
@@ -1028,8 +1066,8 @@ function setupAmbientLighting() {
               0.28 + 0.20 * cos(u_time * 0.28 + 1.7),
               0.28 + 0.18 * sin(u_time * 0.36 + 0.4) + 0.05 * cos(u_time * 0.55)
             ) * u_resolution,
-            minDim * 0.40,
-            0.145 * (0.88 + 0.12 * sin(u_time * 0.31 + 1.1))
+            minDim * 0.30,
+            0.095 * (0.88 + 0.12 * sin(u_time * 0.31 + 1.1))
           );
           total += lightPool(
             gl_FragCoord.xy,
@@ -1037,8 +1075,8 @@ function setupAmbientLighting() {
               0.70 + 0.22 * sin(u_time * 0.30 + 2.3),
               0.26 + 0.17 * cos(u_time * 0.35 + 1.2)
             ) * u_resolution,
-            minDim * 0.55,
-            0.165 * (0.88 + 0.12 * cos(u_time * 0.28 + 0.7))
+            minDim * 0.39,
+            0.110 * (0.88 + 0.12 * cos(u_time * 0.28 + 0.7))
           );
           total += lightPool(
             gl_FragCoord.xy,
@@ -1046,8 +1084,8 @@ function setupAmbientLighting() {
               0.20 + 0.18 * sin(u_time * 0.26 + 1.4),
               0.50 + 0.22 * cos(u_time * 0.23 + 0.6)
             ) * u_resolution,
-            minDim * 0.45,
-            0.135 * (0.88 + 0.12 * sin(u_time * 0.35 + 2.0))
+            minDim * 0.33,
+            0.088 * (0.88 + 0.12 * sin(u_time * 0.35 + 2.0))
           );
           total += lightPool(
             gl_FragCoord.xy,
@@ -1055,12 +1093,12 @@ function setupAmbientLighting() {
               0.80 + 0.18 * cos(u_time * 0.25 + 2.1),
               0.48 + 0.22 * sin(u_time * 0.22 + 1.0)
             ) * u_resolution,
-            minDim * 0.41,
-            0.135 * (0.88 + 0.12 * cos(u_time * 0.32 + 1.5))
+            minDim * 0.30,
+            0.088 * (0.88 + 0.12 * cos(u_time * 0.32 + 1.5))
           );
 
           float dm = length(gl_FragCoord.xy - u_mouse) / max(1.0, u_mouseRadius);
-          total += exp(-dm * dm * 2.4) * u_mouseAlpha * 0.14;
+          total += exp(-dm * dm * 2.4) * u_mouseAlpha * 0.09;
 
           vec3 mapData = sampleWorldMap(gl_FragCoord.xy);
           float mapMask = mapData.x;
@@ -1190,7 +1228,7 @@ function setupAmbientLighting() {
       gl.uniform1f(uniforms.time, elapsed);
       gl.uniform2f(uniforms.mouse, pointer.curX * dpr, (vh - pointer.curY) * dpr);
       gl.uniform1f(uniforms.mouseAlpha, pointer.alpha);
-      gl.uniform1f(uniforms.mouseRadius, 195.0 * dpr);
+      gl.uniform1f(uniforms.mouseRadius, 155.0 * dpr);
       if (mapTexture) {
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, mapTexture);
