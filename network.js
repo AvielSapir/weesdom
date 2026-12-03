@@ -302,7 +302,7 @@ function createExpert(index, _totalSectors, startVisible = false) {
     y: pos.y,
     lon: coords.lon,
     lat: coords.lat,
-    radius: w < 640 ? randomRange(3.0, 3.7) : randomRange(3.3, 4.1),
+    radius: w < 640 ? randomRange(2.2, 2.7) : randomRange(3.3, 4.1),
     haloPhase: randomRange(0, Math.PI * 2),
     opacity: startVisible ? 1 : 0,
     state: startVisible ? 'active' : 'entering',
