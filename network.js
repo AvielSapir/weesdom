@@ -2,6 +2,7 @@
 const INTRO_DELAY_MS = 4350;
 const EXPERT_HOVER_RADIUS = 28;
 const EXPERT_HOVER_LEAVE_RADIUS = 34;
+const EXPERT_TOUCH_RADIUS = 38;
 const MAP_SCALE = 1.04;
 
 const EXPERT_ANCHORS = [
@@ -43,6 +44,7 @@ const state = {
   contentSkipped: false,
   nextExpertId: 1,
   hoveredExpertId: null,
+  touchTimerId: null,
   pointerX: -9999,
   pointerY: -9999,
   pointerActive: false,
@@ -1367,7 +1369,64 @@ function setupAmbientLighting() {
     { passive: true }
   );
 
+  const clearTouchTimer = () => {
+    if (state.touchTimerId !== null) {
+      window.clearTimeout(state.touchTimerId);
+      state.touchTimerId = null;
+    }
+  };
+
+  window.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (event.pointerType !== 'touch' || !state.introComplete || state.tabHidden) {
+        return;
+      }
+      if (
+        event.target &&
+        typeof event.target.closest === 'function' &&
+        event.target.closest('a, button')
+      ) {
+        return;
+      }
+
+      clearTouchTimer();
+
+      let bestId = null;
+      let bestDist = Infinity;
+      for (let i = 0; i < state.experts.length; i += 1) {
+        const expert = state.experts[i];
+        if (expert.state === 'exiting' || expert.opacity <= 0.35) continue;
+        const d = distance(event.clientX, event.clientY, expert.x, expert.y);
+        if (d <= EXPERT_TOUCH_RADIUS && d < bestDist) {
+          bestDist = d;
+          bestId = expert.id;
+        }
+      }
+
+      state.hoveredExpertId = bestId;
+      syncAllExpertLabels();
+    },
+    { passive: true }
+  );
+
+  const scheduleTouchHide = (event) => {
+    if (event.pointerType !== 'touch' || state.hoveredExpertId === null) {
+      return;
+    }
+    clearTouchTimer();
+    state.touchTimerId = window.setTimeout(() => {
+      state.touchTimerId = null;
+      state.hoveredExpertId = null;
+      syncAllExpertLabels();
+    }, 1000);
+  };
+
+  window.addEventListener('pointerup', scheduleTouchHide, { passive: true });
+  window.addEventListener('pointercancel', scheduleTouchHide, { passive: true });
+
   const hidePointer = () => {
+    clearTouchTimer();
     pointer.active = false;
     state.pointerActive = false;
     state.hoveredExpertId = null;
