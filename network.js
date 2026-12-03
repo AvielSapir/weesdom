@@ -7,7 +7,7 @@ const MAP_SCALE = 1.04;
 
 const EXPERT_ANCHORS = [
   { topic: 'National Security', lon: -95.0, lat: 40.0, mobileLon: -80.0, mobileLat: 38.0 },
-  { topic: 'Geopolitical Flashpoints', lon: 24.0, lat: -22.0, mobileLon: 25.0, mobileLat: -31.0 },
+  { topic: 'Geopolitical Flashpoints', lon: 24.0, lat: -22.0, mobileLon: 78.0, mobileLat: 21.0 },
   { topic: 'Battlefield Intelligence', lon: 30.0, lat: 50.0, mobileLon: 65.0, mobileLat: 64.0 },
   { topic: 'Conflict Intelligence', lon: 36.0, lat: 32.0, mobileLon: -42.0, mobileLat: 72.0 },
   { topic: 'Cyber Threat Intel', lon: 116.0, lat: 36.0, mobileLon: -95.0, mobileLat: 62.0 },
