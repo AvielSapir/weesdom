@@ -2,6 +2,7 @@
 const INTRO_DELAY_MS = 4350;
 const EXPERT_HOVER_RADIUS = 28;
 const EXPERT_HOVER_LEAVE_RADIUS = 34;
+const MAP_SCALE = 1.04;
 
 const EXPERT_ANCHORS = [
   { topic: 'Arms & Procurement Intel', lon: -77.0, lat: 39.0 },
@@ -45,6 +46,9 @@ const state = {
   pointerX: -9999,
   pointerY: -9999,
   pointerActive: false,
+  mapMaskData: null,
+  mapMaskW: 0,
+  mapMaskH: 0,
 };
 
 function randomRange(min, max) {
@@ -165,8 +169,8 @@ function projectMapToScreen(lon, lat) {
   const screenAspect = vw / Math.max(1, vh);
   const mapAspect = 2.0;
 
-  let cx = (u - 0.5) * 0.9;
-  let cy = (v - 0.5) * 0.9;
+  let cx = (u - 0.5) * MAP_SCALE;
+  let cy = (v - 0.5) * MAP_SCALE;
   if (screenAspect < mapAspect) {
     cx /= screenAspect / mapAspect;
   } else {
@@ -177,6 +181,34 @@ function projectMapToScreen(lon, lat) {
     x: (cx + 0.5) * vw,
     y: (cy + 0.5) * vh,
   };
+}
+
+function isOnWorldMap(x, y) {
+  if (!state.mapMaskData || !state.mapMaskW || !state.mapMaskH) return true;
+
+  const vw = state.width || window.innerWidth;
+  const vh = state.height || window.innerHeight;
+  const screenAspect = vw / Math.max(1, vh);
+  const mapAspect = 2.0;
+
+  let cx = x / vw - 0.5;
+  let cy = y / vh - 0.5;
+
+  if (screenAspect < mapAspect) {
+    cx *= screenAspect / mapAspect;
+  } else {
+    cy *= mapAspect / screenAspect;
+  }
+
+  const u = cx / MAP_SCALE + 0.5;
+  const v = cy / MAP_SCALE + 0.5;
+
+  if (u < 0 || u > 1 || v < 0 || v > 1) return false;
+
+  const px = clamp(Math.floor(u * state.mapMaskW), 0, state.mapMaskW - 1);
+  const py = clamp(Math.floor(v * state.mapMaskH), 0, state.mapMaskH - 1);
+  const idx = (py * state.mapMaskW + px) * 4;
+  return state.mapMaskData[idx] >= 110;
 }
 
 function getTargetExpertCount() {
@@ -362,9 +394,10 @@ function createSeeker(initialProgress = null) {
   const minSeekerSpacing = state.width < 640 ? 64 : 96;
   const activeSeekers = state.seekers.filter((s) => s.phase !== 'waiting');
 
-  for (let attempt = 0; attempt < 45; attempt += 1) {
+  for (let attempt = 0; attempt < 65; attempt += 1) {
     const pt = findValidOuterPoint(edgeMargin, 16, activeSeekers, minSeekerSpacing);
     if (!pt) return null;
+    if (!isOnWorldMap(pt.x, pt.y)) continue;
 
     const expert = chooseExpertForSeeker(pt.x, pt.y);
     if (!expert) continue;
@@ -923,7 +956,7 @@ function setupAmbientLighting() {
             centered.y *= mapAspect / screenAspect;
           }
 
-          centered /= 0.90;
+          centered /= 1.04;
           vec2 mapUv = centered + 0.5;
 
           if (mapUv.x < 0.0 || mapUv.x > 1.0 || mapUv.y < 0.0 || mapUv.y > 1.0) {
@@ -949,68 +982,68 @@ function setupAmbientLighting() {
           total += lightPool(
             gl_FragCoord.xy,
             vec2(
-              0.30 + 0.20 * sin(u_time * 0.24) + 0.06 * cos(u_time * 0.41),
-              0.72 + 0.16 * cos(u_time * 0.19) + 0.05 * sin(u_time * 0.33)
+              0.30 + 0.22 * sin(u_time * 0.36) + 0.06 * cos(u_time * 0.58),
+              0.72 + 0.17 * cos(u_time * 0.29) + 0.05 * sin(u_time * 0.48)
             ) * u_resolution,
             minDim * 0.50,
-            0.105 * (0.88 + 0.12 * sin(u_time * 0.27))
+            0.175 * (0.88 + 0.12 * sin(u_time * 0.38))
           );
           total += lightPool(
             gl_FragCoord.xy,
             vec2(
-              0.72 + 0.19 * cos(u_time * 0.21 + 0.9) + 0.05 * sin(u_time * 0.37),
-              0.68 + 0.18 * sin(u_time * 0.18 + 0.5)
+              0.72 + 0.20 * cos(u_time * 0.32 + 0.9) + 0.05 * sin(u_time * 0.52),
+              0.68 + 0.19 * sin(u_time * 0.27 + 0.5)
             ) * u_resolution,
             minDim * 0.42,
-            0.090 * (0.88 + 0.12 * cos(u_time * 0.23))
+            0.155 * (0.88 + 0.12 * cos(u_time * 0.34))
           );
           total += lightPool(
             gl_FragCoord.xy,
             vec2(
-              0.28 + 0.18 * cos(u_time * 0.18 + 1.7),
-              0.28 + 0.17 * sin(u_time * 0.25 + 0.4) + 0.05 * cos(u_time * 0.39)
+              0.28 + 0.20 * cos(u_time * 0.28 + 1.7),
+              0.28 + 0.18 * sin(u_time * 0.36 + 0.4) + 0.05 * cos(u_time * 0.55)
             ) * u_resolution,
             minDim * 0.40,
-            0.085 * (0.88 + 0.12 * sin(u_time * 0.21 + 1.1))
+            0.145 * (0.88 + 0.12 * sin(u_time * 0.31 + 1.1))
           );
           total += lightPool(
             gl_FragCoord.xy,
             vec2(
-              0.70 + 0.21 * sin(u_time * 0.20 + 2.3),
-              0.26 + 0.16 * cos(u_time * 0.24 + 1.2)
+              0.70 + 0.22 * sin(u_time * 0.30 + 2.3),
+              0.26 + 0.17 * cos(u_time * 0.35 + 1.2)
             ) * u_resolution,
             minDim * 0.55,
-            0.098 * (0.88 + 0.12 * cos(u_time * 0.19 + 0.7))
+            0.165 * (0.88 + 0.12 * cos(u_time * 0.28 + 0.7))
           );
           total += lightPool(
             gl_FragCoord.xy,
             vec2(
-              0.20 + 0.16 * sin(u_time * 0.17 + 1.4),
-              0.50 + 0.22 * cos(u_time * 0.15 + 0.6)
+              0.20 + 0.18 * sin(u_time * 0.26 + 1.4),
+              0.50 + 0.22 * cos(u_time * 0.23 + 0.6)
             ) * u_resolution,
             minDim * 0.45,
-            0.078 * (0.88 + 0.12 * sin(u_time * 0.25 + 2.0))
+            0.135 * (0.88 + 0.12 * sin(u_time * 0.35 + 2.0))
           );
           total += lightPool(
             gl_FragCoord.xy,
             vec2(
-              0.80 + 0.16 * cos(u_time * 0.16 + 2.1),
-              0.48 + 0.22 * sin(u_time * 0.14 + 1.0)
+              0.80 + 0.18 * cos(u_time * 0.25 + 2.1),
+              0.48 + 0.22 * sin(u_time * 0.22 + 1.0)
             ) * u_resolution,
             minDim * 0.41,
-            0.078 * (0.88 + 0.12 * cos(u_time * 0.22 + 1.5))
+            0.135 * (0.88 + 0.12 * cos(u_time * 0.32 + 1.5))
           );
 
           float dm = length(gl_FragCoord.xy - u_mouse) / max(1.0, u_mouseRadius);
-          total += exp(-dm * dm * 2.4) * u_mouseAlpha * 0.078;
+          total += exp(-dm * dm * 2.4) * u_mouseAlpha * 0.14;
 
           vec3 mapData = sampleWorldMap(gl_FragCoord.xy);
           float mapMask = mapData.x;
           float bevelLight = mapData.y;
 
-          float lit = clamp(total, 0.0, 0.22);
-          float mapFill = lit * mapMask * 0.26;
-          float mapEdge = lit * bevelLight * mapMask * 0.36;
+          float lit = clamp(total, 0.0, 0.28);
+          float mapFill = lit * mapMask * 0.22;
+          float mapEdge = lit * bevelLight * mapMask * 0.32;
           float surface = mapFill + mapEdge;
 
           float dither = (ign(gl_FragCoord.xy) + ign(gl_FragCoord.xy + vec2(17.0, 31.0)) - 1.0) * (1.35 / 255.0);
@@ -1076,6 +1109,20 @@ function setupAmbientLighting() {
 
     const mapImg = new Image();
     mapImg.onload = () => {
+      try {
+        const maskCanvas = document.createElement('canvas');
+        maskCanvas.width = 256;
+        maskCanvas.height = 128;
+        const maskCtx = maskCanvas.getContext('2d');
+        if (maskCtx) {
+          maskCtx.drawImage(mapImg, 0, 0, 256, 128);
+          state.mapMaskData = maskCtx.getImageData(0, 0, 256, 128).data;
+          state.mapMaskW = 256;
+          state.mapMaskH = 128;
+        }
+      } catch {
+        state.mapMaskData = null;
+      }
       if (!gl || !mapTexture) return;
       try {
         gl.bindTexture(gl.TEXTURE_2D, mapTexture);
