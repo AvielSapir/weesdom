@@ -545,8 +545,8 @@ function seedWorld(gentleEntry = false) {
 function resizeCanvas(allowSeed = state.introComplete) {
   if (!canvas || !ctx) return;
 
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  const vw = canvas.clientWidth || document.documentElement.clientWidth || window.innerWidth;
+  const vh = canvas.clientHeight || window.innerHeight;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
   state.width = vw;
@@ -1265,8 +1265,8 @@ function setupAmbientLighting() {
 
   const resize = () => {
     if (!ambientCanvas) return;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    const vw = ambientCanvas.clientWidth || document.documentElement.clientWidth || window.innerWidth;
+    const vh = ambientCanvas.clientHeight || window.innerHeight;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     ambientCanvas.width = Math.round(vw * dpr);
@@ -1770,6 +1770,7 @@ function init() {
   if ('ResizeObserver' in window) {
     const observer = new ResizeObserver(onResize);
     observer.observe(document.documentElement);
+    if (canvas) observer.observe(canvas);
     if (heroCard) observer.observe(heroCard);
   } else {
     window.addEventListener('resize', onResize);
