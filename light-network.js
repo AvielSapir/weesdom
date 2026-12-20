@@ -1737,6 +1737,8 @@ function setupMobileScrollCue() {
   const cueBtn = document.getElementById('mobile-scroll-cue');
   if (!cueBtn) return;
   cueBtn.addEventListener('click', () => {
+    cueBtn.classList.add('is-tapped');
+    window.setTimeout(() => cueBtn.classList.remove('is-tapped'), 380);
     const vh = state.height || window.innerHeight;
     window.scrollTo({
       top: Math.round(vh * 0.65),
