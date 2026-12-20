@@ -50,7 +50,8 @@ const state = {
   reducedMotion: false,
   isLightMode: false,
   globe: {
-    rotLon: -0.35,
+    rotLon: -0.45,
+    targetRotLon: -0.45,
     rotLat: 0.32,
     velLon: 0,
     velLat: 0,
@@ -58,6 +59,7 @@ const state = {
     dragMoved: false,
     lastX: 0,
     lastY: 0,
+    lastMoveTime: 0,
     pointerId: null,
   },
   tabHidden: document.hidden,
@@ -635,9 +637,13 @@ function findExpertById(id) {
 function updateSimulation(dt) {
   const globe = getGlobeLayout(state.width, state.height);
 
-  if (!state.globe.dragging) {
-    state.globe.rotLon += (0.065 + state.globe.velLon) * dt;
-    const decay = Math.exp(-3.8 * dt);
+  if (state.globe.dragging) {
+    const smoothK = 1 - Math.exp(-26 * dt);
+    state.globe.rotLon += (state.globe.targetRotLon - state.globe.rotLon) * smoothK;
+  } else {
+    state.globe.targetRotLon += (0.065 + state.globe.velLon) * dt;
+    state.globe.rotLon = state.globe.targetRotLon;
+    const decay = Math.exp(-3.4 * dt);
     state.globe.velLon *= decay;
   }
 
@@ -911,6 +917,9 @@ function tick(timestamp) {
   const dt = Math.min(rawDt, 0.08);
 
   updateSimulation(dt);
+  if (ambientController && typeof ambientController.draw === 'function') {
+    ambientController.draw();
+  }
   renderFrame();
 
   state.rafId = window.requestAnimationFrame(tick);
@@ -1392,19 +1401,21 @@ function setupAmbientLighting() {
     'pointermove',
     (event) => {
       if (state.globe.dragging && event.pointerId === state.globe.pointerId) {
+        const now = performance.now();
         const dx = event.clientX - state.globe.lastX;
         const dy = event.clientY - state.globe.lastY;
         if (Math.hypot(dx, dy) > 2) state.globe.dragMoved = true;
         const globe = getGlobeLayout(state.width || window.innerWidth, state.height || window.innerHeight);
         const sens = 1.65 / Math.max(120, globe.r);
         const dLon = -dx * sens;
-        state.globe.rotLon += dLon;
-        state.globe.velLon = clamp(dLon * 24, -2.5, 2.5);
+        const moveDt = Math.max(0.008, (now - (state.globe.lastMoveTime || now)) / 1000);
+        const instantVel = clamp(dLon / moveDt, -2.5, 2.5);
+        state.globe.targetRotLon += dLon;
+        state.globe.velLon = state.globe.velLon * 0.55 + instantVel * 0.45;
         state.globe.velLat = 0;
         state.globe.lastX = event.clientX;
         state.globe.lastY = event.clientY;
-        drawAmbient();
-        if (state.introComplete) renderFrame();
+        state.globe.lastMoveTime = now;
         return;
       }
 
@@ -1466,6 +1477,7 @@ function setupAmbientLighting() {
         state.globe.dragMoved = false;
         state.globe.lastX = event.clientX;
         state.globe.lastY = event.clientY;
+        state.globe.lastMoveTime = performance.now();
         state.globe.pointerId = event.pointerId;
         state.globe.velLon = 0;
         state.globe.velLat = 0;
@@ -1708,14 +1720,17 @@ function updateMobileScrollReveal() {
   const vw = state.width || window.innerWidth;
   const vh = state.height || window.innerHeight;
   if (vw > 860) {
-    document.documentElement.style.setProperty('--globe-reveal', '1');
+    document.body.classList.add('is-globe-shown');
     document.body.classList.remove('is-scrolled');
     return;
   }
-  document.body.classList.toggle('is-scrolled', window.scrollY > 40);
-  const progress = clamp(window.scrollY / Math.max(120, vh * 0.42), 0, 1);
-  const eased = easeOutCubic(progress);
-  document.documentElement.style.setProperty('--globe-reveal', eased.toFixed(3));
+  const y = window.scrollY;
+  document.body.classList.toggle('is-scrolled', y > 36);
+  if (y > vh * 0.16) {
+    document.body.classList.add('is-globe-shown');
+  } else if (y < vh * 0.08) {
+    document.body.classList.remove('is-globe-shown');
+  }
 }
 
 function setupMobileScrollCue() {
@@ -1773,6 +1788,7 @@ function init() {
     state.introTimerId = null;
     state.introComplete = true;
     state.globe.rotLon = -0.45;
+    state.globe.targetRotLon = -0.45;
     state.globe.velLon = 0.22;
     updateExclusionZone();
     seedWorld(true);
