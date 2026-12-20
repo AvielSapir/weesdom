@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0c0c0c">
+  <title>Weesdom — Precision insights for defense and geopolitics.</title>
+  <meta name="description" content="Weesdom — Precision insights for defense and geopolitics. Get in touch at Info@weessom.com.">
+  <meta property="og:title" content="Weesdom">
+  <meta property="og:description" content="Precision insights for defense and geopolitics.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+      document.documentElement.setAttribute('data-theme', 'light');
+    }
+  </script>
+  <link rel="stylesheet" href="styles.css?v=18">
+  <link rel="stylesheet" href="light.css?v=18">
+  <script defer src="light-network.js?v=18"></script>
+</head>
+<body>
+  <div class="bg-ambient" aria-hidden="true">
+    <canvas id="ambient-canvas"></canvas>
+  </div>
+
+  <div class="bg-network" id="bg-network" aria-hidden="true">
+    <canvas id="network-canvas"></canvas>
+  </div>
+
+  <div class="expert-labels" id="expert-labels" aria-hidden="true"></div>
+
+  <div class="page-shell">
+    <main class="hero">
+      <section class="hero-card" id="hero-card" aria-labelledby="brand-name">
+        <h1 id="brand-name" class="brand-name brand-lockup" aria-label="Weesdom">
+          <span class="sr-only">Weesdom</span>
+          <span class="brand-logo-wrap" aria-hidden="true">
+            <img
+              src="assets/Weesdom%20logo%202.0.png"
+              alt=""
+              fetchpriority="high"
+              decoding="async"
+              class="brand-logo"
+            >
+          </span><span class="brand-word-rest" aria-hidden="true"><span class="word-mask">eesdom</span></span>
+        </h1>
+        <p class="brand-tagline">Precision insights for defense and geopolitics.</p>
+
+        <div class="brand-divider" aria-hidden="true"></div>
+
+        <div class="contact-block">
+          <a class="contact-link" href="mailto:Info@weessom.com">
+            <svg class="contact-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
+              <path d="m3.5 6.5 8.5 6.25L20.5 6.5" />
+            </svg>
+            <span>Info@weessom.com</span>
+          </a>
+        </div>
+      </section>
+      <button type="button" class="mobile-scroll-cue" id="mobile-scroll-cue" aria-label="Scroll down to globe">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6.5 9.5 12 15l5.5-5.5" />
+        </svg>
+      </button>
+    </main>
+
+    <section class="mobile-globe-spacer" aria-hidden="true"></section>
+
+    <footer class="site-footer">
+      <p class="copyright">&copy; 2026 Weesdom</p>
+    </footer>
+  </div>
+
+  <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="Switch to light mode">
+    <svg class="theme-toggle-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+    </svg>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+</body>
+</html>

@@ -1,0 +1,442 @@
+:root {
+  color-scheme: dark;
+
+  --bg-base: #0c0c0c;
+
+  --text-primary: #f2f4f5;
+  --text-secondary: #a4a8ae;
+  --text-muted: #7c8087;
+
+  --accent-turquoise: #50bfb7;
+  --accent-coral: #e2533f;
+
+  --logo-intro-scale: 2.4;
+  --logo-dx: 28vw;
+  --logo-dy: 40px;
+  --globe-reveal: 1;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-base: #eff1f3;
+
+  --text-primary: #111214;
+  --text-secondary: #4c5057;
+  --text-muted: #737880;
+
+  --accent-turquoise: #168a82;
+  --accent-coral: #c23b2b;
+}
+
+html,
+body {
+  background-color: var(--bg-base);
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+.expert-labels {
+  z-index: 3;
+}
+
+body.is-globe-hover {
+  cursor: grab;
+}
+
+body.is-globe-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.page-shell {
+  z-index: 4;
+  padding: clamp(1.5rem, 3vw, 2.25rem) clamp(1.75rem, 4.2vw, 4.5rem);
+}
+
+.hero {
+  justify-items: start;
+  align-items: center;
+  padding-block: 0;
+}
+
+.hero-card {
+  align-items: flex-start;
+  text-align: left;
+  max-width: min(26rem, 33vw);
+  padding: 0;
+  background: transparent;
+}
+
+/* Brand lockup: larger Logo 2.0 tightly kerned as the W of "Weesdom" */
+.brand-name.brand-lockup {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0;
+  margin: 0;
+  perspective: 900px;
+  font-size: clamp(2.35rem, 4.1vw, 3.45rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.brand-logo-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  margin-bottom: 0;
+  flex-shrink: 0;
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+.brand-logo {
+  display: block;
+  width: auto;
+  height: 0.86em;
+  transform: translateY(0.04em);
+  filter: invert(1) drop-shadow(0 8px 24px rgba(0, 0, 0, 0.45));
+  transition: filter 0.35s ease;
+}
+
+:root[data-theme="light"] .brand-logo {
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.06));
+}
+
+.brand-word-rest {
+  display: inline-block;
+  margin-left: -0.045em;
+  overflow: hidden;
+  vertical-align: baseline;
+}
+
+.word-mask {
+  display: inline-block;
+  will-change: transform, clip-path, opacity;
+}
+
+.brand-tagline {
+  margin: 0.95rem 0 0;
+  font-size: clamp(0.92rem, 1.2vw, 1.05rem);
+  line-height: 1.48;
+  letter-spacing: 0.015em;
+}
+
+.brand-divider {
+  width: 52px;
+  margin-block: clamp(1.25rem, 2.2vw, 1.6rem);
+  background: linear-gradient(
+    90deg,
+    var(--accent-turquoise) 0%,
+    var(--accent-coral) 55%,
+    transparent 100%
+  );
+  opacity: 0.78;
+}
+
+.contact-block {
+  margin-top: 0;
+  justify-content: flex-start;
+}
+
+.contact-link {
+  padding-left: 0;
+  font-size: clamp(0.85rem, 1.1vw, 0.92rem);
+  letter-spacing: 0.015em;
+}
+
+.contact-link:hover {
+  color: var(--text-primary);
+  text-decoration-color: rgba(164, 168, 174, 0.45);
+}
+
+:root[data-theme="light"] .contact-link:hover {
+  text-decoration-color: rgba(17, 18, 20, 0.32);
+}
+
+.contact-link:focus-visible {
+  outline: 2px solid var(--accent-turquoise);
+  outline-offset: 3px;
+}
+
+.mobile-scroll-cue {
+  display: none;
+}
+
+.mobile-globe-spacer {
+  display: none;
+}
+
+.site-footer {
+  justify-content: flex-start;
+  gap: 1rem;
+  max-width: none;
+  padding-top: 0.5rem;
+}
+
+.theme-toggle {
+  position: fixed;
+  left: calc(clamp(1.75rem, 4.2vw, 4.5rem) + 8.5rem);
+  bottom: clamp(1.5rem, 3vw, 2.25rem);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.28rem 0.62rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.theme-toggle:hover {
+  color: var(--text-primary);
+  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--accent-turquoise);
+  outline-offset: 2px;
+}
+
+:root[data-theme="light"] .theme-toggle {
+  border-color: rgba(17, 18, 20, 0.14);
+  background: rgba(17, 18, 20, 0.04);
+}
+
+:root[data-theme="light"] .theme-toggle:hover {
+  border-color: rgba(17, 18, 20, 0.28);
+  background: rgba(17, 18, 20, 0.08);
+}
+
+.expert-label {
+  color: rgba(214, 223, 230, 0.84);
+  font-weight: 400;
+  text-shadow: 0 2px 10px rgba(12, 12, 12, 0.92);
+}
+
+:root[data-theme="light"] .expert-label {
+  color: rgba(17, 18, 20, 0.88);
+  font-weight: 500;
+  text-shadow: 0 2px 10px rgba(239, 241, 243, 0.96);
+}
+
+/* Choreographed intro: gentle centered Logo 2.0 -> glide left -> snappy "eesdom" emerge */
+@media (prefers-reduced-motion: no-preference) {
+  .bg-ambient,
+  .bg-network {
+    transition: opacity 1.1s ease-out;
+  }
+
+  .brand-logo-wrap {
+    animation: logo-to-lockup 2.15s both;
+  }
+
+  .word-mask {
+    animation: word-emerge-snappy 0.55s cubic-bezier(0.16, 1, 0.3, 1) 1.95s both;
+  }
+
+  .brand-tagline {
+    animation: tagline-write 0.85s cubic-bezier(0.22, 1, 0.36, 1) 2.28s both;
+  }
+
+  .brand-divider {
+    animation: divider-draw 0.62s cubic-bezier(0.16, 1, 0.3, 1) 2.05s both;
+  }
+
+  .contact-block {
+    animation: fade-rise 0.72s cubic-bezier(0.22, 1, 0.36, 1) 2.52s both;
+  }
+
+  .site-footer {
+    animation: fade-rise 0.72s cubic-bezier(0.22, 1, 0.36, 1) 2.68s both;
+  }
+
+  @keyframes logo-to-lockup {
+    0% {
+      opacity: 0;
+      transform: translate(var(--logo-dx), var(--logo-dy)) scale(calc(var(--logo-intro-scale) * 0.92));
+      filter: blur(4px);
+      animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    24% {
+      opacity: 1;
+      transform: translate(var(--logo-dx), var(--logo-dy)) scale(var(--logo-intro-scale));
+      filter: blur(0px);
+      animation-timing-function: linear;
+    }
+    55% {
+      opacity: 1;
+      transform: translate(var(--logo-dx), var(--logo-dy)) scale(var(--logo-intro-scale));
+      filter: blur(0px);
+      animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    100% {
+      opacity: 1;
+      transform: translate(0, 0) scale(1);
+      filter: blur(0px);
+    }
+  }
+
+  @keyframes word-emerge-snappy {
+    0% {
+      opacity: 0;
+      transform: translateX(-24px);
+      clip-path: inset(0 100% 0 0);
+    }
+    20% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 1;
+      transform: translateX(0);
+      clip-path: inset(0 0 0 0);
+    }
+  }
+}
+
+/* Mobile: clean full-viewport hero on top; 3D globe reveals smoothly on scroll down */
+@media (max-width: 860px) {
+  :root {
+    --logo-intro-scale: 2.1;
+    --logo-dx: 0px;
+    --logo-dy: 0px;
+    --globe-reveal: 0;
+  }
+
+  .bg-ambient[data-ready="true"],
+  .bg-network[data-ready="true"] {
+    opacity: var(--globe-reveal);
+    transform: translateY(calc((1 - var(--globe-reveal)) * 28px)) scale(calc(0.9 + var(--globe-reveal) * 0.1));
+    transition: opacity 0.18s linear, transform 0.18s ease-out;
+  }
+
+  .page-shell {
+    padding: 0 1.25rem 1.5rem;
+    grid-template-rows: 100svh auto auto;
+  }
+
+  .hero {
+    position: relative;
+    justify-items: center;
+    align-items: center;
+    padding-block: 0;
+  }
+
+  .mobile-scroll-cue {
+    position: absolute;
+    bottom: max(1.5rem, env(safe-area-inset-bottom, 1.5rem));
+    left: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.6rem;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transform: translateX(-50%);
+    transition: opacity 0.35s ease, color 0.2s ease;
+    animation:
+      cue-fade-in 0.7s ease 3s both,
+      cue-pulse 2.4s ease-in-out 3.7s infinite;
+  }
+
+  .mobile-scroll-cue:hover,
+  .mobile-scroll-cue:focus-visible {
+    color: var(--text-primary);
+    outline: none;
+  }
+
+  body.is-scrolled .mobile-scroll-cue {
+    opacity: 0 !important;
+    pointer-events: none;
+  }
+
+  @keyframes cue-fade-in {
+    from {
+      opacity: 0;
+      transform: translate(-50%, 6px);
+    }
+    to {
+      opacity: 0.55;
+      transform: translate(-50%, 0);
+    }
+  }
+
+  @keyframes cue-pulse {
+    0%,
+    100% {
+      opacity: 0.32;
+      transform: translate(-50%, 0);
+    }
+    50% {
+      opacity: 0.85;
+      transform: translate(-50%, 4px);
+    }
+  }
+
+  .hero-card {
+    align-items: center;
+    text-align: center;
+    max-width: 22rem;
+    padding: 0;
+  }
+
+  .brand-name.brand-lockup {
+    font-size: clamp(2.15rem, 8.5vw, 2.75rem);
+  }
+
+  .brand-tagline {
+    margin-top: 0.7rem;
+    font-size: 0.94rem;
+    line-height: 1.45;
+  }
+
+  .brand-divider {
+    margin-block: 1.15rem;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--accent-turquoise) 38%,
+      var(--accent-coral) 70%,
+      transparent 100%
+    );
+  }
+
+  .contact-link {
+    padding-inline: 0.4rem;
+    font-size: 0.9rem;
+  }
+
+  .mobile-globe-spacer {
+    display: block;
+    height: 55svh;
+  }
+
+  .site-footer {
+    grid-row: 3;
+    justify-content: center;
+    padding-top: 0.5rem;
+  }
+
+  .copyright {
+    opacity: var(--globe-reveal);
+    transition: opacity 0.18s linear;
+  }
+
+  .theme-toggle {
+    position: fixed;
+    left: auto;
+    right: 1rem;
+    bottom: max(1rem, env(safe-area-inset-bottom, 1rem));
+    z-index: 20;
+    backdrop-filter: blur(8px);
+  }
+}
