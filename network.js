@@ -6,12 +6,12 @@ const EXPERT_TOUCH_RADIUS = 38;
 const MAP_SCALE = 1.04;
 
 const EXPERT_ANCHORS = [
-  { topic: 'National Security', lon: -95.0, lat: 40.0, mobileLon: -80.0, mobileLat: 38.0 },
-  { topic: 'Geopolitical Flashpoints', lon: 24.0, lat: -22.0, mobileLon: 78.0, mobileLat: 21.0 },
-  { topic: 'Battlefield Intelligence', lon: 30.0, lat: 50.0, mobileLon: 65.0, mobileLat: 64.0 },
-  { topic: 'Conflict Intelligence', lon: 36.0, lat: 32.0, mobileLon: -42.0, mobileLat: 72.0 },
-  { topic: 'Cyber Threat Intel', lon: 116.0, lat: 36.0, mobileLon: -95.0, mobileLat: 62.0 },
-  { topic: 'Arms & Procurement Intel', lon: 51.0, lat: 25.0, mobileLon: -65.0, mobileLat: -36.0 },
+  { topic: 'National Security', lon: -95.0, lat: 40.0, mobileLon: -74.0, mobileLat: 41.0 },
+  { topic: 'Geopolitical Flashpoints', lon: 35.0, lat: -3.0, mobileLon: 78.0, mobileLat: 21.0 },
+  { topic: 'Battlefield Intelligence', lon: 30.0, lat: 50.0, mobileLon: 65.0, mobileLat: 62.0 },
+  { topic: 'Conflict Intelligence', lon: 36.0, lat: 32.0, mobileLon: 60.0, mobileLat: 32.0 },
+  { topic: 'Cyber Threat Intel', lon: 116.0, lat: 36.0, mobileLon: 95.0, mobileLat: 38.0 },
+  { topic: 'Arms & Procurement Intel', lon: 51.0, lat: 25.0, mobileLon: -92.0, mobileLat: 33.0 },
 ];
 
 const COLORS = {
@@ -130,10 +130,10 @@ function updateExclusionZone() {
   // Tightly frame the centered logo, brand title, tagline, and email so turquoise
   // seekers never enter under them while keeping Israel and Europe outside the zone.
   const rx = isCompact
-    ? Math.min(vw * 0.4, 156)
+    ? Math.min(vw * 0.26, 98)
     : clamp(vw * 0.135, 185, 205);
   const ry = isCompact
-    ? Math.min(vh * 0.21, 172)
+    ? Math.min(vh * 0.18, 132)
     : clamp(vh * 0.21, 175, 196);
 
   state.exclusion = {
@@ -224,7 +224,7 @@ function getTargetSeekerCount() {
   const area = state.width * state.height;
   if (state.width >= 1200) return clamp(Math.round(area / 120000), 8, 12);
   if (state.width >= 700) return clamp(Math.round(area / 95000), 6, 9);
-  return clamp(Math.round(area / 55000), 5, 7);
+  return clamp(Math.round(area / 45000), 7, 9);
 }
 
 function getConnectionBounds() {
@@ -435,7 +435,7 @@ function pickBalancedExpertForSpawn() {
   for (const c of counts.values()) {
     if (c < minCount) minCount = c;
   }
-  const leastServed = pool.filter((e) => counts.get(e.id) <= minCount + 1);
+  const leastServed = pool.filter((e) => counts.get(e.id) === minCount);
   return leastServed[Math.floor(Math.random() * leastServed.length)];
 }
 
@@ -449,9 +449,14 @@ function createSeeker(initialProgress = null) {
   const targetExpert = pickBalancedExpertForSpawn();
   if (!targetExpert) return null;
 
-  for (let attempt = 0; attempt < 65; attempt += 1) {
+  for (let attempt = 0; attempt < 105; attempt += 1) {
+    const relaxed = attempt >= 65;
+    const spacing = relaxed ? minSeekerSpacing * 0.5 : minSeekerSpacing;
     const angle = randomRange(0, Math.PI * 2);
-    const r = randomRange(minDist, maxDist * 0.85);
+    const r = randomRange(
+      relaxed ? minDist * 0.85 : minDist,
+      relaxed ? maxDist * 0.95 : maxDist * 0.85
+    );
     const pt = {
       x: targetExpert.x + Math.cos(angle) * r,
       y: targetExpert.y + Math.sin(angle) * r,
@@ -472,7 +477,7 @@ function createSeeker(initialProgress = null) {
     }
 
     const tooClose = activeSeekers.some(
-      (s) => distance(pt.x, pt.y, s.x, s.y) < minSeekerSpacing
+      (s) => distance(pt.x, pt.y, s.x, s.y) < spacing
     );
     if (tooClose) continue;
 
