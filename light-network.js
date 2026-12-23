@@ -1,5 +1,5 @@
 (() => {
-const INTRO_DELAY_MS = 2200;
+const INTRO_DELAY_MS = 3100;
 const EXPERT_HOVER_RADIUS = 28;
 const EXPERT_HOVER_LEAVE_RADIUS = 34;
 const EXPERT_TOUCH_RADIUS = 38;
@@ -1648,15 +1648,26 @@ function setupBackgroundPauseLifecycle() {
 
 function alignIntroLogoToCenter() {
   const lockup = document.getElementById('brand-name');
+  const logoWrap = document.querySelector('.brand-logo-wrap');
   if (!lockup) return;
-  const prevAnim = lockup.style.animation;
+  const prevLockupAnim = lockup.style.animation;
+  const prevLogoAnim = logoWrap ? logoWrap.style.animation : '';
   lockup.style.animation = 'none';
+  if (logoWrap) logoWrap.style.animation = 'none';
+
   const rect = lockup.getBoundingClientRect();
   const dx = window.innerWidth * 0.5 - (rect.left + rect.width * 0.5);
   const dy = window.innerHeight * 0.5 - (rect.top + rect.height * 0.5);
   document.documentElement.style.setProperty('--lockup-dx', `${dx.toFixed(1)}px`);
   document.documentElement.style.setProperty('--lockup-dy', `${dy.toFixed(1)}px`);
-  lockup.style.animation = prevAnim;
+
+  if (logoWrap) {
+    const logoRect = logoWrap.getBoundingClientRect();
+    const wOffset = (rect.width - logoRect.width) * 0.5;
+    document.documentElement.style.setProperty('--w-center-offset', `${wOffset.toFixed(1)}px`);
+    logoWrap.style.animation = prevLogoAnim;
+  }
+  lockup.style.animation = prevLockupAnim;
 }
 
 function setupThemeToggle() {
