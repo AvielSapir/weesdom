@@ -10,7 +10,7 @@
   --accent-turquoise: #50bfb7;
   --accent-coral: #e2533f;
 
-  --logo-intro-scale: 1.75;
+  --logo-intro-scale: 1.38;
   --lockup-dx: 24vw;
   --lockup-dy: 36px;
   --w-center-offset: 88px;
@@ -51,7 +51,7 @@ body.is-globe-dragging {
 
 .page-shell {
   z-index: 4;
-  padding: clamp(1.5rem, 3vw, 2.25rem) clamp(1.75rem, 4.2vw, 4.5rem);
+  padding: clamp(1.5rem, 3vw, 2.25rem) clamp(2.75rem, 7.2vw, 7.5rem);
 }
 
 .hero {
@@ -63,7 +63,7 @@ body.is-globe-dragging {
 .hero-card {
   align-items: flex-start;
   text-align: left;
-  max-width: min(26rem, 33vw);
+  max-width: min(32rem, 34vw);
   padding: 0;
   background: transparent;
 }
@@ -75,7 +75,7 @@ body.is-globe-dragging {
   gap: 0;
   margin: 0;
   perspective: 900px;
-  font-size: clamp(2.35rem, 4.1vw, 3.45rem);
+  font-size: clamp(3.1rem, 5.2vw, 4.75rem);
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -115,15 +115,15 @@ body.is-globe-dragging {
 }
 
 .brand-tagline {
-  margin: 0.95rem 0 0;
-  font-size: clamp(0.92rem, 1.2vw, 1.05rem);
+  margin: 1.15rem 0 0;
+  font-size: clamp(1.08rem, 1.45vw, 1.32rem);
   line-height: 1.48;
   letter-spacing: 0.015em;
 }
 
 .brand-divider {
-  width: 52px;
-  margin-block: clamp(1.25rem, 2.2vw, 1.6rem);
+  width: 68px;
+  margin-block: clamp(1.45rem, 2.5vw, 1.9rem);
   background: linear-gradient(
     90deg,
     var(--accent-turquoise) 0%,
@@ -140,7 +140,7 @@ body.is-globe-dragging {
 
 .contact-link {
   padding-left: 0;
-  font-size: clamp(0.85rem, 1.1vw, 0.92rem);
+  font-size: clamp(0.95rem, 1.2vw, 1.08rem);
   letter-spacing: 0.015em;
 }
 
@@ -175,7 +175,7 @@ body.is-globe-dragging {
 
 .theme-toggle {
   position: fixed;
-  left: calc(clamp(1.75rem, 4.2vw, 4.5rem) + 8.5rem);
+  left: calc(clamp(2.75rem, 7.2vw, 7.5rem) + 8.5rem);
   bottom: clamp(1.5rem, 3vw, 2.25rem);
   z-index: 20;
   display: inline-flex;

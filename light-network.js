@@ -104,10 +104,12 @@ function getGlobeLayout(vw, vh) {
       r: Math.min(vw * 0.42, vh * 0.3),
     };
   }
+  const sideMargin = clamp(vw * 0.072, 44, 120);
+  const r = Math.min(vw * 0.225, vh * 0.36);
   return {
-    cx: vw * 0.67,
+    cx: vw - sideMargin - r,
     cy: vh * 0.5,
-    r: Math.min(vw * 0.27, vh * 0.4),
+    r,
   };
 }
 
