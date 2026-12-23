@@ -21,9 +21,9 @@ const DARK_COLORS = {
 };
 
 const LIGHT_COLORS = {
-  turquoiseRgb: '22, 138, 130',
-  coralRgb: '194, 59, 43',
-  pulseRgb: '17, 112, 105',
+  turquoiseRgb: '32, 184, 174',
+  coralRgb: '229, 76, 56',
+  pulseRgb: '48, 206, 196',
 };
 
 const COLORS = { ...DARK_COLORS };
@@ -833,7 +833,7 @@ function renderFrame() {
 
       ctx.beginPath();
       ctx.arc(seeker.x, seeker.y, seeker.radius, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${COLORS.turquoiseRgb}, ${(0.82 * seekerAlpha).toFixed(3)})`;
+      ctx.fillStyle = `rgba(${COLORS.turquoiseRgb}, ${((state.isLightMode ? 0.95 : 0.82) * seekerAlpha).toFixed(3)})`;
       ctx.fill();
     }
   }
@@ -883,12 +883,12 @@ function renderFrame() {
     // Crisp core + subtle inner highlight
     ctx.beginPath();
     ctx.arc(expert.x, expert.y, expert.radius, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(${COLORS.coralRgb}, ${(0.88 * exOpacity).toFixed(3)})`;
+    ctx.fillStyle = `rgba(${COLORS.coralRgb}, ${((state.isLightMode ? 0.96 : 0.88) * exOpacity).toFixed(3)})`;
     ctx.fill();
 
     ctx.beginPath();
     ctx.arc(expert.x, expert.y, expert.radius * 0.38, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(255, 224, 218, ${(0.24 * exOpacity).toFixed(3)})`;
+    ctx.fillStyle = `rgba(255, 232, 226, ${((state.isLightMode ? 0.42 : 0.24) * exOpacity).toFixed(3)})`;
     ctx.fill();
   }
 }
